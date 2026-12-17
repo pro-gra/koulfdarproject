@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/config/app_config.dart';
-import '../../../core/localization/app_localizations.dart';
+import '../../../core/localization/locale_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-
+    final Locale? selectedLocale = ref.watch(localeProvider);
+    final String languageCode =
+        (selectedLocale ?? Localizations.localeOf(context)).languageCode;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.profile)),
+      appBar: AppBar(title: const Text('Profile')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.pageHorizontal),
         children: <Widget>[
@@ -25,12 +27,10 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text('Welcome to ${AppConfig.appName}',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge),
+              textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
           const SizedBox(height: 6),
           Text('Browse freely. Sign in when you are ready to order.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium),
+              textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 28),
           Card(
             child: Column(
@@ -38,9 +38,9 @@ class ProfileScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.language_rounded),
                   title: const Text('Language'),
-                  subtitle: Text(Localizations.localeOf(context).languageCode.toUpperCase()),
+                  subtitle: Text(languageCode.toUpperCase()),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _showLanguagePicker(context),
+                  onTap: () => _showLanguagePicker(context, ref),
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -64,23 +64,34 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  void _showLanguagePicker(BuildContext context) {
+  void _showLanguagePicker(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
       context: context,
       builder: (BuildContext sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            for (final LocaleOption option in LocaleOption.values)
-              ListTile(
-                title: Text(option.label),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Language selection: ${option.label}. Preference saving is added with settings.')),
-                  );
-                },
-              ),
+            ListTile(
+              title: const Text('العربية'),
+              onTap: () {
+                ref.read(localeProvider.notifier).state = const Locale('ar');
+                Navigator.of(sheetContext).pop();
+              },
+            ),
+            ListTile(
+              title: const Text('Français'),
+              onTap: () {
+                ref.read(localeProvider.notifier).state = const Locale('fr');
+                Navigator.of(sheetContext).pop();
+              },
+            ),
+            ListTile(
+              title: const Text('English'),
+              onTap: () {
+                ref.read(localeProvider.notifier).state = const Locale('en');
+                Navigator.of(sheetContext).pop();
+              },
+            ),
           ],
         ),
       ),
@@ -92,13 +103,4 @@ class ProfileScreen extends StatelessWidget {
       const SnackBar(content: Text('This feature is implemented in a later build step.')),
     );
   }
-}
-
-enum LocaleOption {
-  arabic('العربية'),
-  french('Français'),
-  english('English');
-
-  const LocaleOption(this.label);
-  final String label;
 }
