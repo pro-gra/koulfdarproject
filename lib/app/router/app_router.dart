@@ -4,7 +4,7 @@ import 'route_names.dart';
 
 final GoRouter appRouter=GoRouter(initialLocation:'/',routes:<RouteBase>[
  GoRoute(path:'/',name:RouteNames.home,builder:(context,state)=>const HomeScreen()),
- GoRoute(path:'/search',builder:(context,state)=>const SearchScreen()),
+ GoRoute(path:'/search',builder:(context,state)=>SearchScreen(initialCategory:state.uri.queryParameters['category'])),
  GoRoute(path:'/dish/:id',builder:(context,state)=>DishDetailScreen(id:state.pathParameters['id']??'tagine')),
  GoRoute(path:'/favorites',name:RouteNames.favorites,builder:(context,state)=>const FavoritesScreen()),
  GoRoute(path:'/orders',name:RouteNames.orders,builder:(context,state)=>const OrdersScreen()),
