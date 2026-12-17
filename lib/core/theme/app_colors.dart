@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const Color primary = Color(0xFF2B3FA8);
-  static const Color accent = Color(0xFFF2A900);
-  static const Color terracotta = Color(0xFFC4572F);
+  static const Color primary = Color(0xFFC65A24);
+  static const Color accent = Color(0xFFF2A541);
+  static const Color terracotta = Color(0xFFA84420);
   static const Color success = Color(0xFF2E8B6E);
 
-  static const Color cream = Color(0xFFFBF6EC);
+  static const Color cream = Color(0xFFFFF8EF);
+  static const Color orangeTint = Color(0xFFFFEAD6);
   static const Color sand = Color(0xFFF1E8D8);
   static const Color sandDeep = Color(0xFFE5D8C2);
   static const Color charcoal = Color(0xFF2A2420);
@@ -22,8 +23,8 @@ abstract final class AppColors {
   static const Color darkOutline = Color(0xFF454858);
 
   static const Color lightPrimary = primary;
-  static const Color darkPrimary = Color(0xFF9AA8FF);
-  static const Color darkAccent = Color(0xFFFFC44D);
+  static const Color darkPrimary = Color(0xFFFFB27D);
+  static const Color darkAccent = Color(0xFFFFC078);
   static const Color darkTerracotta = Color(0xFFE18A69);
   static const Color darkSuccess = Color(0xFF70C6A5);
 }
