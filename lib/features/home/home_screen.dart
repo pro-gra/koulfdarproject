@@ -20,7 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _Dish('Lamb & Prune Tajine', 'Lalla Fatima', '38 MAD', '4.9', '45 min',
       'Traditional', 'https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop&q=85'),
     _Dish('Friday Couscous', 'Lalla Rachida', '35 MAD', '4.8', '50 min',
-      '7 vegetables', 'https://images.unsplash.com/photo-1512621776951-a57141eefd?w=900&auto=format&fit=crop&q=85'),
+      '7 vegetables', 'https://images.unsplash.com/photo-1512621776951-a57141e9f0e0?w=900&auto=format&fit=crop&q=85'),
     _Dish('Chicken Pastilla', 'Lalla Amina', '45 MAD', '5.0', '1 h 15',
       'Family recipe', 'https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?w=900&auto=format&fit=crop&q=85'),
     _Dish('Harira & Chebakia', 'Nadia Kitchen', '28 MAD', '4.9', '30 min',
@@ -310,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(d.price, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900)),
         ])),
         Row(children: <Widget>[
-          IconButton(onPressed: () => setState(() => _basketCount = (_basketCount - 1).clamp(1, 99)),
+          IconButton(onPressed: () => setState(() => _basketCount = (_basketCount - 1).clamp(1, 99).toInt()),
             icon: const Icon(Icons.remove_circle_outline, color: AppColors.primary)),
           Text(_basketCount.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
           IconButton(onPressed: () => setState(() => _basketCount++),
