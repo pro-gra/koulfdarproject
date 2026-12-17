@@ -10,7 +10,7 @@ Future<void> main() async {
       await FirebaseBootstrap.initialize();
   runApp(
     ProviderScope(
-      overrides: <Override>[
+      overrides: [
         firebaseBootstrapResultProvider.overrideWithValue(firebaseResult),
       ],
       child: const KoulfdarApp(),
