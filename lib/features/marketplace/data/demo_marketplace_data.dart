@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 class DemoDish {
   const DemoDish({required this.id, required this.name, required this.description, required this.price, required this.image, required this.category, required this.cook, required this.area, required this.rating, required this.time, this.popular = false});
   final String id, name, description, image, category, cook, area, time;
