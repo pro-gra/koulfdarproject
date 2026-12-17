@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app/config/app_config.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/localization/locale_provider.dart';
 import '../core/theme/app_theme.dart';
@@ -18,7 +19,7 @@ class KoulfdarApp extends ConsumerWidget {
         ref.watch(firebaseBootstrapResultProvider);
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'Koulfdar',
+      title: AppConfig.appName,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
