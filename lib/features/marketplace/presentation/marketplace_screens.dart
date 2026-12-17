@@ -26,7 +26,7 @@ class HomeScreen extends ConsumerWidget {
    const SizedBox(height:20),_HeroBanner(onTap:()=>context.push('/search')),
    const SizedBox(height:28),_Section(title:'Qu’est-ce qui te ferait plaisir ?',action:'Tout voir',onTap:()=>context.push('/search')),
    const SizedBox(height:12),SizedBox(height:105,child:ListView(scrollDirection:Axis.horizontal,children:const[
-    _Category(label:'Tajines',icon:Icons.soup_kitchen_rounded,color:Color(0xFFF5E3D6)),_Category(label:'Couscous',icon:Icons.rice_bowl_rounded,color:Color(0xFFF4EBCB)),_Category(label:'Pâtisseries',icon:Icons.cake_outlined,color:Color(0xFFF2DDE0)),_Category(label:'Petit-déj.',icon:Icons.breakfast_dining_rounded,color:Color(0xFFE2EBDD)),_Category(label:'Soupes',icon:Icons.ramen_dining_rounded,color:Color(0xFFE8E2F2)),
+    _Category(label:'Tajines',icon:Icons.soup_kitchen_rounded,color:Color(0xFFF5E3D6)),_Category(label:'Couscous',icon:Icons.rice_bowl_rounded,color:Color(0xFFF4EBCB)),_Category(label:'Pâtisseries',icon:Icons.cake_outlined,color:Color(0xFFF2DDE0)),_Category(label:'Petit-déjeuner',icon:Icons.breakfast_dining_rounded,color:Color(0xFFE2EBDD)),_Category(label:'Soupes',icon:Icons.ramen_dining_rounded,color:Color(0xFFE8E2F2)),
    ])),
    const SizedBox(height:25),_Section(title:'Les coups de cœur ❤️',action:'Explorer',onTap:()=>context.push('/search')),
    const SizedBox(height:12),SizedBox(height:270,child:ListView(scrollDirection:Axis.horizontal,children:demoDishes.where((d)=>d.popular).map((d)=>_FeaturedDish(dish:d)).toList())),
@@ -41,16 +41,17 @@ class HomeScreen extends ConsumerWidget {
  }
 }
 
-class SearchScreen extends ConsumerStatefulWidget {const SearchScreen({super.key});@override ConsumerState<SearchScreen> createState()=>_SearchScreenState();}
+class SearchScreen extends ConsumerStatefulWidget {const SearchScreen({super.key,this.initialCategory});final String? initialCategory;@override ConsumerState<SearchScreen> createState()=>_SearchScreenState();}
 class _SearchScreenState extends ConsumerState<SearchScreen>{
- final controller=TextEditingController();String category='Tout';
+ final controller=TextEditingController();late String category;
+ @override void initState(){super.initState();category=widget.initialCategory??'Tout';}
  @override void dispose(){controller.dispose();super.dispose();}
  @override Widget build(BuildContext context){
   final q=controller.text.toLowerCase();
   final dishes=demoDishes.where((d)=>(q.isEmpty||'${d.name} ${d.description} ${d.cook}'.toLowerCase().contains(q))&&(category=='Tout'||d.category==category)).toList();
   return _Shell(index:1,title:'Explorer les plats',child:ListView(padding:const EdgeInsets.all(20),children:[
    TextField(controller:controller,autofocus:true,onChanged:(_)=>setState((){}),decoration:InputDecoration(hintText:'Tajine, couscous, msemen…',prefixIcon:const Icon(Icons.search_rounded),suffixIcon:IconButton(onPressed:(){controller.clear();setState((){});},icon:const Icon(Icons.close_rounded)))),
-   const SizedBox(height:16),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:['Tout','Tajines','Couscous','Pâtisseries','Soupes','Entrées'].map((c)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c))).toList())),
+   const SizedBox(height:16),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:['Tout','Tajines','Couscous','Pâtisseries','Soupes','Entrées','Petit-déjeuner'].map((c)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c))).toList())),
    const SizedBox(height:16),Text('${dishes.length} plats à découvrir',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:12),
    if(dishes.isEmpty)const _Empty(icon:Icons.search_off_rounded,title:'Aucun résultat',message:'Essaie un autre mot ou une autre catégorie.'),
    for(final d in dishes)Padding(padding:const EdgeInsets.only(bottom:12),child:_DishTile(dish:d)),
