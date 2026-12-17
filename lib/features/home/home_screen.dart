@@ -34,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
       rating: '4.9',
       time: '45 min',
       tag: 'Traditional',
-      image: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop&q=85',
+      image: 'https://www.serenitymoroccotours.com/images/cuisine/moroccan-cuisine-hero.webp',
     ),
     _Dish(
       name: 'Friday Couscous',
@@ -43,7 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
       rating: '4.8',
       time: '50 min',
       tag: '7 Vegetables',
-      image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85',
+      image: 'https://matly.no/blog/marokkanske-oppskrifter.webp',
     ),
     _Dish(
       name: 'Chicken Pastilla',
@@ -52,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
       rating: '5.0',
       time: '1 h 15 min',
       tag: 'Family recipe',
-      image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=900&auto=format&fit=crop&q=85',
+      image: 'https://www.pastillabysaida.com/assets/hero-fbR0SwyF.jpg',
     ),
   ];
 
@@ -114,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 0,
               ),
               sliver: SliverToBoxAdapter(
-                child: _buildSearch(colors, text),
+                child: _buildSearch(text),
               ),
             ),
             SliverPadding(
@@ -221,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSearch(ColorScheme colors, TextTheme text) {
+  Widget _buildSearch(TextTheme text) {
     return Container(
       height: 50,
       decoration: BoxDecoration(
@@ -283,14 +283,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildCategories() {
-    return SizedBox(
-      height: 78,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
-        scrollDirection: Axis.horizontal,
-        itemCount: _categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
-        itemBuilder: (BuildContext context, int index) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 8),
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: List<Widget>.generate(_categories.length, (int index) {
           final _FoodCategory category = _categories[index];
           final bool selected = _selectedCategory == index;
 
@@ -299,7 +297,8 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () => setState(() => _selectedCategory = index),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: selected ? AppColors.primary : const Color(0xFFFFFEFB),
                 borderRadius: BorderRadius.circular(AppRadii.md),
@@ -308,13 +307,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Icon(
                     category.icon,
-                    size: 22,
+                    size: 21,
                     color: selected ? Colors.white : AppColors.primary,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 7),
                   Text(
                     category.name,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -325,7 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           );
-        },
+        }),
       ),
     );
   }
