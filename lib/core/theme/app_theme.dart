@@ -44,7 +44,7 @@ abstract final class AppTheme {
 
     return _baseTheme(scheme, AppColors.charcoal, AppColors.cream).copyWith(
       scaffoldBackgroundColor: AppColors.cream,
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: const Color(0xFFFFFCF6),
         elevation: 0,
         shadowColor: Colors.transparent,
@@ -93,7 +93,7 @@ abstract final class AppTheme {
     return _baseTheme(scheme, AppColors.darkText, AppColors.darkBackground)
         .copyWith(
       scaffoldBackgroundColor: AppColors.darkBackground,
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.darkSurface,
         elevation: 0,
         shadowColor: Colors.transparent,
@@ -220,7 +220,7 @@ abstract final class AppTheme {
           ),
         ),
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -244,7 +244,7 @@ abstract final class AppTheme {
         color: scheme.primary,
         linearTrackColor: scheme.primary.withValues(alpha: 0.14),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: scheme.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
