@@ -54,12 +54,9 @@ class AppLocalizations {
   String get orders => _value(ar: 'الطلبات', fr: 'Commandes', en: 'Orders');
   String get profile => _value(ar: 'حسابي', fr: 'Profil', en: 'Profile');
   String get welcomeTitle => _value(
-        ar: 'الذوق ديال الدار،
-في حومتك.',
-        fr: 'Le goût de la maison,
-juste dans votre quartier.',
-        en: 'A taste of home,
-right in your neighborhood.',
+        ar: 'الذوق ديال الدار،\nفي حومتك.',
+        fr: 'Le goût de la maison,\njuste dans votre quartier.',
+        en: 'A taste of home,\nright in your neighborhood.',
       );
   String get welcomeBody => _value(
         ar: 'اكتشف الماكلة البلدية لي كيوجدوها الطباخات القريبين ليك.',
