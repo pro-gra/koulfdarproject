@@ -33,7 +33,7 @@ class _ThemeFoundationPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations strings = AppLocalizations.of(context)!;
+    final AppLocalizations strings = AppLocalizations.of(context);
     final ColorScheme colors = Theme.of(context).colorScheme;
     final TextTheme text = Theme.of(context).textTheme;
 
