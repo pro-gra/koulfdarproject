@@ -17,9 +17,9 @@ abstract final class AppTheme {
       surface: isDark ? AppColors.darkSurface : AppColors.surface,
       error: AppColors.error,
     );
-    final Color background = isDark ? AppColors.darkBackground : AppColors.background;
+    final Color background =
+        isDark ? AppColors.darkBackground : AppColors.background;
     final Color foreground = isDark ? AppColors.darkText : AppColors.text;
-
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -31,28 +31,36 @@ abstract final class AppTheme {
         foregroundColor: foreground,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: (isDark ? AppTypography.dark : AppTypography.light).titleLarge,
+        titleTextStyle:
+            (isDark ? AppTypography.dark : AppTypography.light).titleLarge,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: isDark ? AppColors.darkSurface : AppColors.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: isDark ? const Color(0xFF3A302A) : AppColors.border),
+          side: BorderSide(
+            color: isDark ? const Color(0xFF3A302A) : AppColors.border,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? AppColors.darkSurface : AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: isDark ? const Color(0xFF51443C) : AppColors.border),
+          borderSide: BorderSide(
+            color: isDark ? const Color(0xFF51443C) : AppColors.border,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: isDark ? const Color(0xFF51443C) : AppColors.border),
+          borderSide: BorderSide(
+            color: isDark ? const Color(0xFF51443C) : AppColors.border,
+          ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -60,7 +68,8 @@ abstract final class AppTheme {
           minimumSize: const Size(48, 52),
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -68,8 +77,11 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
           foregroundColor: isDark ? AppColors.darkText : AppColors.text,
-          side: BorderSide(color: isDark ? const Color(0xFF51443C) : AppColors.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          side: BorderSide(
+            color: isDark ? const Color(0xFF51443C) : AppColors.border,
+          ),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
