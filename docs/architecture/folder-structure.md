@@ -1,0 +1,98 @@
+# Koulfdar frontend structure
+
+The application uses a feature-first structure. Screens depend on providers and repository
+interfaces; they do not know whether data comes from a mock, local cache, or a future service.
+
+```text
+lib/
+  main.dart
+  app/
+    app.dart
+    config/
+      app_config.dart
+    router/
+      app_router.dart
+      route_names.dart
+  core/
+    design/
+      tokens/
+        app_colors.dart
+        app_spacing.dart
+        app_radii.dart
+        app_shadows.dart
+        app_typography.dart
+        app_motion.dart
+      theme/
+        app_theme.dart
+        app_theme_mode.dart
+    localization/
+      app_localizations.dart
+      locale_provider.dart
+    navigation/
+    widgets/
+      buttons/
+      inputs/
+      cards/
+      feedback/
+      loading/
+      layout/
+      navigation/
+    utils/
+  features/
+    splash/
+      presentation/
+    onboarding/
+      presentation/
+    auth/
+      domain/
+      data/
+      presentation/
+    marketplace/
+      domain/
+        entities/
+        repositories/
+      data/
+        mock/
+      presentation/
+        home/
+        search/
+        dish_detail/
+        cook_profile/
+    cart/
+      domain/
+      data/
+      presentation/
+    orders/
+      domain/
+      data/
+      presentation/
+    favorites/
+      domain/
+      data/
+      presentation/
+    profile/
+      domain/
+      data/
+      presentation/
+    cook/
+      domain/
+      data/
+      presentation/
+  l10n/
+    app_ar.arb
+    app_fr.arb
+    app_en.arb
+
+assets/
+  images/
+  icons/
+
+docs/
+  architecture/
+    folder-structure.md
+    design-spec.md
+
+test/
+  core/
+  features/
+```
