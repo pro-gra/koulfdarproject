@@ -1,58 +1,58 @@
 # Koulfdar
 
-Koulfdar is a neighborhood marketplace for homemade food in Morocco. Home cooks publish dishes, nearby buyers request pickup or delivery, and trust is built through cook verification and reviews tied to completed orders.
+Koulfdar is a Moroccan neighborhood marketplace where home cooks share homemade food
+with nearby buyers. This repository is being built as a frontend-first Flutter application.
 
-## Current build status
+## Frontend-only boundary
 
-The current branch is focused on the frontend experience and uses local in-memory demo data only:
-- Moroccan dishes, cooks, prices, ratings and food photography
-- Marketplace home, category discovery, search and dish details
-- Favorites, cart, demo checkout and demo order history
-- Cook dashboard preview
-- Responsive Flutter layout and bottom navigation
+The current build is intentionally frontend-only. Screens will consume repository
+interfaces, with mock data implementations used during development. No Firebase SDK,
+Firebase configuration, backend calls, or deployment is part of this phase.
 
-No real order, account, payment, message, or customer data is submitted or persisted. Firebase initialization is disabled in the current app entry point.
+**Do not connect this project to the Location Andalous Firebase project.** If a backend
+is ever introduced, Koulfdar must use a separately created Firebase project and fresh
+app registrations. No Firebase setup is needed to build or run the frontend.
 
-## Run locally
+## Requirements
 
-Requirements: Flutter stable with Dart 3.9 or newer.
+- Flutter stable 3.35 or newer
+- Dart 3.9 or newer
+- Android Studio or an Android device/emulator
+
+## Run
 
 ```powershell
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d chrome
+flutter run
 ```
 
-## Firebase isolation — important
-
-Koulfdar must use a **separate Firebase project** from Location Andalous. Do not reuse the Location Andalous Firebase project, its app registrations, Firestore database, Storage bucket, or Firebase configuration files.
-
-A dedicated Firebase project for Koulfdar has not been selected or configured yet. The repository intentionally has no default Firebase CLI project alias, and AppConfig.firebaseProjectId is set to NOT_CONFIGURED. Do not run Firebase deploy commands until a dedicated Koulfdar project is created and explicitly selected.
-
-When the backend phase begins:
-1. Create a new Firebase project dedicated to Koulfdar.
-2. Register separate Koulfdar Android, iOS and Web apps inside that new project.
-3. Generate fresh FlutterFire options from those Koulfdar app registrations.
-4. Add a Koulfdar-only Firebase CLI project alias and set the project ID in AppConfig.
-5. Configure Auth, Firestore, Storage, Functions, Messaging, App Check and emulators only in the new Koulfdar project.
-6. Test all rules and Functions against the Koulfdar emulators before deployment.
-
-The existing Location Andalous Firebase project and its data must remain untouched.
+For Android, select an emulator or connected device in Flutter/Android Studio. The
+project can also be run on Chrome for quick layout checks.
 
 ## Product defaults
 
-- App name: Koulfdar
-- Initial launch city: Casablanca (configurable)
+- Initial city: Casablanca (configurable)
 - Currency: MAD
-- Default language: French
-- Supported languages: Arabic (Darija), French and English
-- Public cook URL format: https://koulfdar.ma/c/{slug}
+- Locales: Arabic-script Darija (ar), French (fr), English (en)
+- Default locale: French
+- RTL: enabled for Arabic
 
-## Security and privacy principles
+## Build sequence
 
-- Never put service-account credentials or private API secrets in Flutter assets or source code.
-- Enforce authorization with Firebase Security Rules, Authentication, App Check and trusted Cloud Functions once the dedicated backend is created.
-- Public cook locations must be approximate; never publish a home address.
-- Exact buyer delivery details must only be available to the cook after accepting an order.
-- Client-side demo state is not a production order system.
+0. Foundation: folder structure, dependencies, lint rules, design specification.
+1. Theme, design tokens, typography, motion, and localization.
+2. Zellige painter, arch clipper, ornamental divider, and wordmark.
+3. Reusable component library and component gallery.
+4. Mock data, domain entities, and repository interfaces.
+5. Splash, onboarding, mock phone/OTP flow, and app shell.
+6. Buyer home, search, and filters.
+7. Dish detail, cook profile, and hero transitions.
+8. Cart, order request, success, order history, detail, and rating.
+9. Favorites and profile/settings.
+10. Cook onboarding and cook workspace.
+11. Accessibility, RTL, motion, loading/empty/error, and visual polish.
+
+See [the folder structure](docs/architecture/folder-structure.md) and
+[the design spec](docs/architecture/design-spec.md).
