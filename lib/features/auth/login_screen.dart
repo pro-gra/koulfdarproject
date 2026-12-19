@@ -164,7 +164,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ref.invalidate(favoriteDishesProvider);
     ref.invalidate(favoriteCooksProvider);
     setState(() => _busy = false);
-    if (widget.modal) { context.pop(true); } else { context.go('/b/home'); }
+    if (widget.modal) { context.pop(true); } else { context.go(widget.nextRoute ?? '/b/home'); }
   }
 
   void _showAuthError(Object error) {
@@ -175,7 +175,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (widget.modal) {
       context.pop(false);
     } else {
-      context.go(widget.nextRoute ?? '/b/home');
+      context.go('/b/home');
     }
   }
 
