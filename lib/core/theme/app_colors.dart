@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 /// Majorelle blue as the zellige/ornament accent, cream and sand neutrals.
 abstract final class AppColors {
   // Brand
-  static const Color primary = Color(0xFFBF5320);
+  static const Color primary = Color(0xFFC8553D);
   // Slightly deeper tone for primary-coloured *text* (prices, links) on cream.
-  static const Color primaryInk = Color(0xFFA9461A);
-  static const Color accent = Color(0xFFF2A541);
-  static const Color terracotta = Color(0xFFA84420);
-  static const Color success = Color(0xFF2E8B6E);
+  static const Color primaryInk = Color(0xFF9F3F2D);
+  static const Color accent = Color(0xFFEAA94E);
+  static const Color terracotta = Color(0xFFC8553D);\n  static const Color paprika = Color(0xFFE1B339);\n  static const Color mintGreen = Color(0xFF6DAD7A);
+  static const Color success = mintGreen;
 
   // Moroccan blue, used for ornament, tiles and the seasonal banner.
-  static const Color majorelle = Color(0xFF2B3FA8);
-  static const Color majorelleDeep = Color(0xFF1B2A7A);
-  static const Color majorelleSoft = Color(0xFFE5E9FF);
+  static const Color majorelle = paprika;
+  static const Color majorelleDeep = Color(0xFF9A7620);
+  static const Color majorelleSoft = Color(0xFFFFF1CF);
 
   // Light neutrals
   static const Color cream = Color(0xFFFFF8EF);
@@ -37,11 +37,11 @@ abstract final class AppColors {
   static const Color darkBorder = Color(0xFF343746);
 
   // Dark accents (slightly desaturated)
-  static const Color darkPrimary = Color(0xFFFFB27D);
-  static const Color darkAccent = Color(0xFFFFC078);
-  static const Color darkTerracotta = Color(0xFFE18A69);
-  static const Color darkSuccess = Color(0xFF70C6A5);
-  static const Color darkMajorelle = Color(0xFF9AA8FF);
+  static const Color darkPrimary = Color(0xFFEAA94E);
+  static const Color darkAccent = Color(0xFFE1B339);
+  static const Color darkTerracotta = Color(0xFFE58A75);
+  static const Color darkSuccess = Color(0xFF8CCB96);
+  static const Color darkMajorelle = Color(0xFFF0CA72);
 
   // Convenience alias kept for older code.
   static const Color lightPrimary = primary;
