@@ -48,7 +48,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(_tr(context, 'Your application was submitted for review.', 'Votre candidature a été envoyée pour examen.', 'تصيفط طلب الانضمام ديالك للمراجعة.'))),
+        SnackBar(content: Text(_tr(context, 'Your application was submitted for review.', 'Votre candidature a été envoyée pour examen.', 'تصيفط طلب الانضمام ديالك للمراجعة.'))),
       );
       context.go('/b/home');
     } catch (error) {
@@ -66,7 +66,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
     final session = ref.watch(sessionProvider);
     if (!session.signedIn) {
       return Scaffold(
-        appBar: AppBar(title: const Text(_tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'))),
+        appBar: AppBar(title: Text(_tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -75,12 +75,12 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
               children: [
                 const Icon(Icons.lock_outline_rounded, size: 48),
                 const SizedBox(height: 16),
-                const Text(_tr(context, 'Create an account or sign in before applying to become a cook.', 'Créez un compte ou connectez-vous avant de proposer votre cuisine.', 'صايب حساب أو دخل قبل ما تقدم باش تولي طباخ.'),
+                Text(_tr(context, 'Create an account or sign in before applying to become a cook.', 'Créez un compte ou connectez-vous avant de proposer votre cuisine.', 'صايب حساب أو دخل قبل ما تقدم باش تولي طباخ.'),
                     textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => context.go('/login'),
-                  child: const Text(_tr(context, 'Sign in / Create account', 'Connexion / Créer un compte', 'دخول / إنشاء حساب')),
+                  child: Text(_tr(context, 'Sign in / Create account', 'Connexion / Créer un compte', 'دخول / إنشاء حساب')),
                 ),
               ],
             ),
@@ -90,7 +90,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text(_tr(context, 'Become a Koulfdar cook', 'Devenir cuisinier Koulfdar', 'ولي طباخ فـ Koulfdar'))),
+      appBar: AppBar(title: Text(_tr(context, 'Become a Koulfdar cook', 'Devenir cuisinier Koulfdar', 'ولي طباخ فـ Koulfdar'))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -108,20 +108,20 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
               TextFormField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: _tr(context, 'Your name', 'Votre nom', 'الاسم ديالك')),
+                decoration: InputDecoration(labelText: _tr(context, 'Your name', 'Votre nom', 'الاسم ديالك')),
                 validator: (v) => v == null || v.trim().length < 2 ? _tr(context, 'Enter your name.', 'Saisissez votre nom.', 'دخل الاسم ديالك.') : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _neighborhood,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: _tr(context, 'Neighborhood / city', 'Quartier / ville', 'الحي / المدينة')),
+                decoration: InputDecoration(labelText: _tr(context, 'Neighborhood / city', 'Quartier / ville', 'الحي / المدينة')),
                 validator: (v) => v == null || v.trim().length < 2 ? _tr(context, 'Enter your neighborhood.', 'Saisissez votre quartier.', 'دخل الحي ديالك.') : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _cuisine,
-                decoration: const InputDecoration(labelText: _tr(context, 'What do you love cooking?', 'Qu’aimez-vous cuisiner ?', 'شنو كتعجبك تطيب؟')),
+                decoration: InputDecoration(labelText: _tr(context, 'What do you love cooking?', 'Qu’aimez-vous cuisiner ?', 'شنو كتعجبك تطيب؟')),
                 validator: (v) => v == null || v.trim().isEmpty ? _tr(context, 'Tell us what you cook.', 'Indiquez ce que vous cuisinez.', 'قول لينا شنو كطيب.') : null,
               ),
               const SizedBox(height: 14),
@@ -129,7 +129,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
                 controller: _bio,
                 minLines: 3,
                 maxLines: 5,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: _tr(context, 'About your cooking', 'À propos de votre cuisine', 'على الماكلة ديالك'),
                   hintText: _tr(context, 'Your recipes, experience and what makes your food special…', 'Vos recettes, votre expérience et ce qui rend votre cuisine unique…', 'الوصفات ديالك والتجربة وشنو كيميز الماكلة ديالك…'),
                   alignLabelWithHint: true,
@@ -141,7 +141,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text(_tr(context, 'Submit cook application', 'Envoyer la candidature', 'صيفط طلب الانضمام')),
+                    : Text(_tr(context, 'Submit cook application', 'Envoyer la candidature', 'صيفط طلب الانضمام')),
               ),
               const SizedBox(height: 10),
               Text(_tr(context, 'You can keep browsing as a buyer while your application is reviewed.', 'Vous pouvez continuer à utiliser Koulfdar comme acheteur pendant l’examen.', 'تقدر تبقى تتصفح Koulfdar كمشتري حتى يتراجع الطلب ديالك.'),
