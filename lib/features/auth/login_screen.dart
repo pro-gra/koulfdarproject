@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
@@ -18,6 +17,7 @@ import '../../core/widgets/overlays.dart';
 import '../../core/widgets/shapes/arch.dart';
 import '../../core/widgets/shapes/zellige.dart';
 import '../../data/providers/session_providers.dart';
+import '../../data/repositories/firebase_user_repository.dart';
 
 enum _LoginStep { phone, otp }
 
@@ -147,19 +147,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _completeSignIn(User? user) async {
     if (user == null) throw StateError('Firebase did not return a user account.');
-    await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
-      <String, dynamic>{
-        'uid': user.uid,
-        'phoneNumber': user.phoneNumber,
-        'displayName': user.displayName ?? '',
-        'photoUrl': user.photoURL,
-        'role': 'buyer',
-        'cookStatus': 'none',
-        'updatedAt': FieldValue.serverTimestamp(),
-        'createdAt': FieldValue.serverTimestamp(),
-      },
-      SetOptions(merge: true),
-    );
+    await FirebaseUserRepository().ensureProfile(user);
     if (!mounted) return;
     ref.read(sessionProvider.notifier).signIn(user.phoneNumber ?? ('+212' + _phone.text));
     setState(() => _busy = false);
