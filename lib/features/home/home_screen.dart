@@ -347,7 +347,138 @@ void _placeOrder(BuildContext context,WidgetRef ref,Cart cart,Cook? cook){
 
 class BuyerOrdersPage extends ConsumerWidget{const BuyerOrdersPage();@override Widget build(BuildContext context,WidgetRef ref){final orders=ref.watch(buyerOrdersProvider);return PageFrame(title:tr(context,'My orders','Mes commandes','طلباتي'),child:orders.isEmpty?EmptyView(title:tr(context,'Your table is waiting','Votre table vous attend','الطابلة كتسناك'),subtitle:tr(context,'Your orders will appear here.','Vos commandes apparaîtront ici.','الطلبات ديالك غادي يبانوا هنا.'),icon:Icons.receipt_long_rounded):ListView.separated(padding:const EdgeInsets.all(18),itemCount:orders.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(c,i)=>OrderTile(order:orders[i])));}}
 class SavedPage extends ConsumerWidget{const SavedPage();@override Widget build(BuildContext context,WidgetRef ref){final ids=ref.watch(favoriteDishesProvider);final data=ref.watch(catalogProvider);return PageFrame(title:tr(context,'Saved dishes','Plats favoris','الأطباق المفضلة'),child:data.when(loading:()=>const LoadingView(),error:(e,s)=>RetryView(onRetry:()=>ref.invalidate(catalogProvider)),data:(c){final ds=c.dishes.where((d)=>ids.contains(d.id)).toList();return ds.isEmpty?EmptyView(title:tr(context,'Save your favorites','Gardez vos favoris','حفظ المفضلة'),subtitle:tr(context,'Tap the heart on a dish to save it.','Touchez le cœur d’un plat pour le retrouver ici.','ضغط على القلب باش تحفظ الطبق.'),icon:Icons.favorite_border_rounded):ListView.separated(padding:const EdgeInsets.all(18),itemCount:ds.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(c,i)=>DishRow(dish:ds[i]));}));}}
-class ProfilePage extends ConsumerWidget{const ProfilePage({required this.onNavigate});final ValueChanged<int> onNavigate;@override Widget build(BuildContext context,WidgetRef ref){final s=ref.watch(sessionProvider);final locale=ref.watch(localeProvider);final mode=ref.watch(themeModeProvider);return PageFrame(title:tr(context,'Your space','Votre espace','المساحة ديالك'),child:ListView(padding:const EdgeInsets.all(18),children:[Card(child:ListTile(leading:CircleAvatar(backgroundColor:context.blueTint,child:Icon(Icons.person,color:context.tileBlue)),title:Text(s.signedIn?s.name:tr(context,'Welcome, neighbor','Bienvenue, voisin','مرحبا الجار')),subtitle:Text(s.signedIn?s.phone:tr(context,'Browsing as a guest','Navigation en invité','كتتصفح كضيف')),trailing:s.signedIn?null:TextButton(onPressed:()=>signIn(context,ref),child:Text(tr(context,'Sign in','Connexion','دخول'))))),const SizedBox(height:14),GroupLabel(tr(context,'PREFERENCES','PRÉFÉRENCES','التفضيلات')),SettingTile(icon:Icons.language,title:tr(context,'Language','Langue','اللغة'),subtitle:locale?.languageCode=='fr'?'Français':locale?.languageCode=='ar'?'العربية':'English',onTap:()=>languageSheet(context,ref)),SettingTile(icon:Icons.dark_mode_outlined,title:tr(context,'Appearance','Apparence','المظهر'),subtitle:mode.name,onTap:()=>themeSheet(context,ref)),const SizedBox(height:14),GroupLabel(tr(context,'YOUR KOULFDAR','VOTRE KOULFDAR','KOULFDAR ديالك')),if(s.cookStatus==CookStatus.none)SettingTile(icon:Icons.soup_kitchen_outlined,title:tr(context,'Become a cook','Devenir cuisinière','ولي طباخة'),subtitle:tr(context,'Share your homemade food','Partagez votre cuisine','شارك ماكلة الدار'),onTap:()=>cookApplication(context,ref))else if(s.cookStatus==CookStatus.pending)SettingTile(icon:Icons.hourglass_top,title:tr(context,'Application under review','Candidature en cours','الطلب كيتراجع'),subtitle:tr(context,'Demo: approve your application','Démo : approuver','تجربة: وافق على الطلب'),onTap:()=>ref.read(sessionProvider.notifier).approveCook())else SettingTile(icon:Icons.storefront,title:tr(context,'Open my cook studio','Ouvrir mon espace cuisine','حل فضاء الطباخة'),onTap:(){ref.read(sessionProvider.notifier).switchRole(AppRole.cook);onNavigate(0);}),SettingTile(icon:Icons.favorite_border,title:tr(context,'Saved dishes','Plats favoris','الأطباق المفضلة'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const SavedPage()))),SettingTile(icon:Icons.help_outline,title:tr(context,'Help & support','Aide et assistance','المساعدة'),subtitle:'hello@koulfdar.ma',onTap:()=>showInfo(context,'Koulfdar','hello@koulfdar.ma')),if(s.signedIn)OutlinedButton.icon(onPressed:()=>ref.read(sessionProvider.notifier).signOut(),icon:const Icon(Icons.logout),label:Text(tr(context,'Sign out','Déconnexion','خروج'))),const SizedBox(height:20),Center(child:Text('KOULFDAR · '+AppConfig.appVersion,style:TextStyle(color:context.mutedColor,fontSize:11,letterSpacing:1.2)))]));}}
+class ProfilePage extends ConsumerWidget {
+  const ProfilePage({required this.onNavigate});
+  final ValueChanged<int> onNavigate;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+    final locale = ref.watch(localeProvider);
+    final mode = ref.watch(themeModeProvider);
+    final isArabic = locale?.languageCode == 'ar';
+    final isFrench = locale?.languageCode == 'fr';
+
+    return PageFrame(
+      title: tr(context, 'Your space', 'Votre espace', 'المساحة ديالك'),
+      child: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: context.blueTint,
+                child: Icon(Icons.person, color: context.tileBlue),
+              ),
+              title: Text(
+                session.signedIn && session.name.isNotEmpty
+                    ? session.name
+                    : tr(context, 'Welcome, neighbor', 'Bienvenue, voisin', 'مرحبا الجار'),
+              ),
+              subtitle: Text(
+                session.signedIn
+                    ? session.phone
+                    : tr(context, 'Browsing as a guest', 'Navigation en invité', 'كتتصفح كضيف'),
+              ),
+              trailing: session.signedIn
+                  ? null
+                  : TextButton(
+                      onPressed: () => Navigator.of(context).pushNamed('/login'),
+                      child: Text(tr(context, 'Sign in', 'Connexion', 'دخول')),
+                    ),
+            ),
+          ),
+          if (!session.signedIn) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).pushNamed('/login'),
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: Text(tr(context, 'Create your account', 'Créer votre compte', 'صايب حسابك')),
+            ),
+          ],
+          const SizedBox(height: 14),
+          GroupLabel(tr(context, 'PREFERENCES', 'PRÉFÉRENCES', 'التفضيلات')),
+          SettingTile(
+            icon: Icons.language,
+            title: tr(context, 'Language', 'Langue', 'اللغة'),
+            subtitle: isFrench ? 'Français' : isArabic ? 'العربية' : 'English',
+            onTap: () => languageSheet(context, ref),
+          ),
+          SettingTile(
+            icon: Icons.dark_mode_outlined,
+            title: tr(context, 'Appearance', 'Apparence', 'المظهر'),
+            subtitle: mode.name,
+            onTap: () => themeSheet(context, ref),
+          ),
+          const SizedBox(height: 14),
+          GroupLabel(tr(context, 'YOUR KOULFDAR', 'VOTRE KOULFDAR', 'KOULFDAR ديالك')),
+          if (!session.signedIn)
+            SettingTile(
+              icon: Icons.soup_kitchen_outlined,
+              title: tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'),
+              subtitle: tr(context, 'Create an account to apply and share your food', 'Connectez-vous pour proposer vos plats', 'دخل لحسابك باش تقدم وتشارك الماكلة ديالك'),
+              onTap: () => Navigator.of(context).pushNamed('/login'),
+            )
+          else if (session.cookStatus == CookStatus.none)
+            SettingTile(
+              icon: Icons.soup_kitchen_outlined,
+              title: tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'),
+              subtitle: tr(context, 'Apply to sell your homemade food', 'Proposez votre cuisine maison', 'قدم باش تبيع ماكلة الدار'),
+              onTap: () => Navigator.of(context).pushNamed('/cook/apply'),
+            )
+          else if (session.cookStatus == CookStatus.pending)
+            SettingTile(
+              icon: Icons.hourglass_top_rounded,
+              title: tr(context, 'Cook application under review', 'Candidature en cours', 'طلب الانضمام قيد المراجعة'),
+              subtitle: tr(context, 'We will notify you after the review.', 'Nous vous informerons après examen.', 'غادي نخبروك من بعد المراجعة.'),
+              onTap: () => showInfo(
+                context,
+                tr(context, 'Application received', 'Candidature reçue', 'توصلنا بالطلب'),
+                tr(context, 'Your cook application is being reviewed. You can continue using Koulfdar as a buyer.', 'Votre candidature est en cours de vérification. Vous pouvez continuer comme acheteur.', 'الطلب ديالك كيتراجع. تقدر تبقى تستعمل Koulfdar كمشتري.'),
+              ),
+            )
+          else
+            SettingTile(
+              icon: Icons.storefront_rounded,
+              title: tr(context, 'Open my cook studio', 'Ouvrir mon espace cuisine', 'حل فضاء الطباخ'),
+              subtitle: tr(context, 'Manage your menu and incoming orders', 'Gérez votre menu et vos commandes', 'سير القائمة والطلبات ديالك'),
+              onTap: () async {
+                await ref.read(sessionProvider.notifier).switchRole(AppRole.cook);
+                onNavigate(0);
+              },
+            ),
+          SettingTile(
+            icon: Icons.favorite_border,
+            title: tr(context, 'Saved dishes', 'Plats favoris', 'الأطباق المفضلة'),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SavedPage())),
+          ),
+          SettingTile(
+            icon: Icons.help_outline,
+            title: tr(context, 'Help & support', 'Aide et assistance', 'المساعدة'),
+            subtitle: 'hello@koulfdar.ma',
+            onTap: () => showInfo(context, 'Koulfdar', 'hello@koulfdar.ma'),
+          ),
+          if (session.signedIn)
+            OutlinedButton.icon(
+              onPressed: () async {
+                await ref.read(sessionProvider.notifier).signOut();
+                if (context.mounted) onNavigate(0);
+              },
+              icon: const Icon(Icons.logout),
+              label: Text(tr(context, 'Sign out', 'Déconnexion', 'خروج')),
+            ),
+          const SizedBox(height: 20),
+          Center(
+            child: Text(
+              'KOULFDAR · ' + AppConfig.appVersion,
+              style: TextStyle(color: context.mutedColor, fontSize: 11, letterSpacing: 1.2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 class _StudioHome extends ConsumerWidget {
   const _StudioHome({required this.onBrowse});
   final VoidCallback onBrowse;
@@ -564,7 +695,7 @@ class GroupLabel extends StatelessWidget{const GroupLabel(this.label);final Stri
 class EmptyView extends StatelessWidget{const EmptyView({required this.title,required this.subtitle,required this.icon});final String title,subtitle;final IconData icon;@override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(30),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:90,height:90,decoration:BoxDecoration(color:context.softFill,shape:BoxShape.circle),child:Icon(icon,size:38,color:context.tileBlue)),const SizedBox(height:18),Text(title,textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(subtitle,textAlign:TextAlign.center,style:TextStyle(color:context.mutedColor,height:1.5))])));}
 class LoadingView extends StatelessWidget{const LoadingView();@override Widget build(BuildContext context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const CircularProgressIndicator(),const SizedBox(height:14),Text(tr(context,'Preparing your table…','On prépare votre table…','كنوجدو ليك الطابلة…'))]));}
 class RetryView extends StatelessWidget{const RetryView({required this.onRetry});final VoidCallback onRetry;@override Widget build(BuildContext context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_rounded,size:44),Text(tr(context,'Could not load the menu','Impossible de charger le menu','ما قدرناش نحملو القائمة')),ElevatedButton(onPressed:onRetry,child:Text(tr(context,'Try again','Réessayer','عاود حاول')))]));}
-void signIn(BuildContext context,WidgetRef ref){final phone=TextEditingController(text:'+212 ');showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(tr(context,'Welcome back','Bienvenue','مرحبا برجوعك')),content:TextField(controller:phone,keyboardType:TextInputType.phone,decoration:InputDecoration(labelText:tr(context,'Phone number','Numéro de téléphone','رقم الهاتف'))),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Cancel','Annuler','إلغاء'))),ElevatedButton(onPressed:(){ref.read(sessionProvider.notifier).signIn(phone.text);Navigator.pop(d);},child:Text(tr(context,'Continue','Continuer','متابعة')))]));}
+void signIn(BuildContext context,WidgetRef ref) => context.go('/login');
 void languageSheet(BuildContext context,WidgetRef ref)=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(s)=>Column(mainAxisSize:MainAxisSize.min,children:[for(final l in const [('العربية','ar'),('English','en'),('Français','fr')])ListTile(title:Text(l.$1),onTap:(){ref.read(localeProvider.notifier).setLocale(Locale(l.$2));Navigator.pop(s);})]));
 void themeSheet(BuildContext context,WidgetRef ref)=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(s)=>Column(mainAxisSize:MainAxisSize.min,children:[for(final m in ThemeMode.values)ListTile(title:Text(m.name),onTap:(){ref.read(themeModeProvider.notifier).setThemeMode(m);Navigator.pop(s);})]));
 void cookApplication(BuildContext context,WidgetRef ref){final name=TextEditingController(text:'Salma');final area=TextEditingController(text:'Maarif, Casablanca');showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(tr(context,'Become a cook','Devenir cuisinière','ولي طباخة')),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:InputDecoration(labelText:tr(context,'Your name','Votre nom','الاسم'))),TextField(controller:area,decoration:InputDecoration(labelText:tr(context,'Neighborhood','Quartier','الحي')))]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Cancel','Annuler','إلغاء'))),ElevatedButton(onPressed:(){ref.read(sessionProvider.notifier).submitCookApplication(name:name.text,neighborhood:area.text);Navigator.pop(d);},child:Text(tr(context,'Submit','Envoyer','صيفط')))]));}
