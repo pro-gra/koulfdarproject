@@ -1,11 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'delivery_address_provider.dart';
 import '../repositories/catalog_repository.dart';
 
 final Provider<CatalogRepository> catalogRepositoryProvider =
-    Provider<CatalogRepository>((Ref ref) => const MockCatalogRepository());
+    Provider<CatalogRepository>((Ref ref) => FirestoreCatalogRepository());
 
-/// Loads once per session. `ref.invalidate(catalogProvider)` retries.
 final FutureProvider<Catalog> catalogProvider = FutureProvider<Catalog>(
-  (Ref ref) => ref.watch(catalogRepositoryProvider).load(),
+  (Ref ref) {
+    final address = ref.watch(deliveryAddressProvider);
+    return ref.watch(catalogRepositoryProvider).load(
+      latitude: address.latitude,
+      longitude: address.longitude,
+      radiusKm: address.radiusKm,
+    );
+  },
 );
