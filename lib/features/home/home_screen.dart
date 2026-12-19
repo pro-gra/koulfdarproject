@@ -196,6 +196,96 @@ class BuyerHome extends ConsumerWidget{
    return CustomScrollView(slivers:[
     SliverPadding(padding:const EdgeInsets.fromLTRB(20,18,20,0),sliver:SliverToBoxAdapter(child:Row(children:[Text('koulfdar',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:context.tileBlue,fontWeight:FontWeight.w900,letterSpacing:-1)),const Spacer(),Consumer(builder:(context,ref,_) {final address=ref.watch(deliveryAddressProvider);return InkWell(borderRadius:BorderRadius.circular(24),onTap:()=>showAddressPicker(context,ref),child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:context.softFill,borderRadius:BorderRadius.circular(24)),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.location_on_outlined,color:context.tileBlue,size:16),const SizedBox(width:5),ConstrainedBox(constraints:const BoxConstraints(maxWidth:150),child:Text(address.selected.label,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700))),const SizedBox(width:4),const Icon(Icons.keyboard_arrow_down_rounded,size:16)])));})]))),
     SliverPadding(padding:const EdgeInsets.fromLTRB(20,25,20,0),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(context,'Salam, welcome home','Salam, bienvenue chez vous','سلام، مرحبا بيك'),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(tr(context,'A good meal is closer than you think.','Un bon repas est plus proche que vous ne le pensez.','الماكلة الزوينة قريبة ليك.'),style:TextStyle(color:context.mutedColor)),const SizedBox(height:18),InkWell(onTap:onExplore,borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(16),border:Border.all(color:context.borderColor)),child:Row(children:[Icon(Icons.search_rounded,color:context.mutedColor),const SizedBox(width:10),Expanded(child:Text(tr(context,'Search dishes and cooks…','Chercher un plat ou une cuisinière…','قلب على طبق ولا طباخة…'),style:TextStyle(color:context.mutedColor))),Icon(Icons.tune_rounded,color:context.tileBlue)])))]))),
+    SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      sliver: SliverToBoxAdapter(
+        child: InkWell(
+          onTap: onExplore,
+          borderRadius: BorderRadius.circular(26),
+          child: Container(
+            height: 224,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: const Color(0xFF6A3A25),
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: const [
+                BoxShadow(color: Color(0x241E130D), blurRadius: 22, offset: Offset(0, 10)),
+              ],
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.network(
+                  'https://upload.wikimedia.org/wikipedia/commons/0/09/Moroccan_tajine.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: const Color(0xFF9B5735),
+                    child: const Icon(Icons.restaurant_rounded, color: Colors.white54, size: 76),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        const Color(0xE51B120D),
+                        const Color(0xA61B120D),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, .58, 1],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 18),
+                  child: SizedBox(
+                    width: 235,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Text(
+                            tr(context, 'A TASTE OF MOROCCO', 'LE GOÛT DU MAROC', 'نكهة المغرب'),
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+                          ),
+                        ),
+                        const SizedBox(height: 13),
+                        Text(
+                          tr(context, 'Made slowly. Shared warmly.', 'Cuisiné avec patience. Partagé avec amour.', 'مطيب بالمهل، ومتقاسم بالمحبة.'),
+                          style: const TextStyle(color: Colors.white, fontSize: 23, height: 1.12, fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 9),
+                        Text(
+                          tr(context, 'Discover homemade dishes from cooks near you.', 'Découvrez les plats maison des cuisinières près de vous.', 'اكتشف ماكلة الدار من طباخين قراب ليك.'),
+                          style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.4),
+                        ),
+                        const SizedBox(height: 13),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(tr(context, 'Explore dishes', 'Découvrir les plats', 'اكتشف الأطباق'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
     SliverToBoxAdapter(child:SectionTitle(title:tr(context,'What are you craving?','De quoi avez-vous envie ?','شنو كتشهي؟'),action:tr(context,'See all','Tout voir','شوف الكل'),onTap:onExplore)),
     SliverToBoxAdapter(child:SizedBox(height:94,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:20),children:DishCategory.values.map((c)=>Padding(padding:const EdgeInsetsDirectional.only(end:9),child:InkWell(onTap:(){ref.read(searchFiltersProvider.notifier).setCategory(c);onExplore();},child:Container(width:100,decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(17),border:Border.all(color:context.borderColor)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(catIcon(c),color:context.tileBlue,size:24),const SizedBox(height:7),Text(cat(context,c),style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))]))))).toList()))),
     SliverToBoxAdapter(child:SectionTitle(title:tr(context,'Cooking today near you','Ça cuisine près de chez vous','كيطيبو اليوم حداك'),action:tr(context,'Explore','Explorer','اكتشف'),onTap:onExplore)),
