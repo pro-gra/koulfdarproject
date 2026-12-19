@@ -711,7 +711,6 @@ void dishEditor(BuildContext context,WidgetRef ref,{Dish? existing}){final title
 
 
 void showAddressPicker(BuildContext context, WidgetRef ref) {
-  final state = ref.read(deliveryAddressProvider);
   final label = TextEditingController();
   final details = TextEditingController();
   showModalBottomSheet<void>(
@@ -719,52 +718,105 @@ void showAddressPicker(BuildContext context, WidgetRef ref) {
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheet) => StatefulBuilder(
-      builder: (context, setSheet) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(tr(context, 'Your delivery location', 'Votre adresse de livraison', 'عنوان التوصيل ديالك'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-            const SizedBox(height: 6),
-            Text(tr(context, 'Find homemade food within 5 km of your address.', 'Trouvez des plats maison dans un rayon de 5 km.', 'قلب على الماكلة البلدية فحدود 5 كلم من عنوانك.'), style: TextStyle(color: Theme.of(context).hintColor)),
-            const SizedBox(height: 12),
-            ...state.addresses.map((address) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(address.isCurrentLocation ? Icons.my_location : Icons.home_outlined),
-              title: Text(address.label, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(address.details),
-              trailing: state.selected.id == address.id ? const Icon(Icons.check_circle, color: AppColors.mintGreen) : null,
-              onTap: () { ref.read(deliveryAddressProvider.notifier).select(address.id); Navigator.pop(sheet); },
-            )),
-            const Divider(),
-            Text(tr(context, 'Search radius', 'Rayon de recherche', 'نطاق البحث'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            Slider(
-              value: state.radiusKm,
-              min: 1,
-              max: 10,
-              divisions: 9,
-              label: '${state.radiusKm.round()} km',
-              onChanged: (value) => setSheet(() => ref.read(deliveryAddressProvider.notifier).setRadius(value)),
+      builder: (context, setSheet) {
+        final state = ref.read(deliveryAddressProvider);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr(context, 'Your delivery location', 'Votre adresse de livraison', 'عنوان التوصيل ديالك'),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Text(
+                  state.latitude == null
+                      ? tr(context, 'Set a location to filter cooks by real distance.', 'Définissez une position pour filtrer les cuisiniers par distance.', 'حدد الموقع باش نقلبو على الطباخين حسب المسافة.')
+                      : tr(context, 'Choose how far from your location you want to discover.', 'Choisissez jusqu’où chercher autour de vous.', 'اختار شحال نبعدو عليك فالبحث.'),
+                  style: TextStyle(color: Theme.of(context).hintColor),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      try {
+                        await ref.read(deliveryAddressProvider.notifier).useCurrentLocation();
+                        setSheet(() {});
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.my_location_rounded),
+                    label: Text(tr(context, 'Use my current location', 'Utiliser ma position actuelle', 'استعمل الموقع ديالي دابا')),
+                  ),
+                ),
+                ...state.addresses.where((a) => a.id != 'unset').map((address) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(address.isCurrentLocation ? Icons.my_location : Icons.home_outlined),
+                  title: Text(address.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(address.details),
+                  trailing: state.selected.id == address.id
+                      ? const Icon(Icons.check_circle, color: AppColors.mintGreen)
+                      : null,
+                  onTap: () async {
+                    await ref.read(deliveryAddressProvider.notifier).select(address.id);
+                    if (context.mounted) Navigator.pop(sheet);
+                  },
+                )),
+                const Divider(),
+                Text(tr(context, 'Search radius', 'Rayon de recherche', 'نطاق البحث'),
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                Slider(
+                  value: state.radiusKm,
+                  min: 1,
+                  max: 50,
+                  divisions: 49,
+                  label: '${state.radiusKm.round()} km',
+                  onChanged: (value) async {
+                    await ref.read(deliveryAddressProvider.notifier).setRadius(value);
+                    setSheet(() {});
+                  },
+                ),
+                Text('${state.radiusKm.round()} km',
+                    style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: label,
+                  decoration: InputDecoration(labelText: tr(context, 'Address name (Home, Work...)', 'Nom (Maison, Travail...)', 'اسم العنوان (الدار، الخدمة...)')),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: details,
+                  minLines: 1,
+                  maxLines: 2,
+                  decoration: InputDecoration(labelText: tr(context, 'Street, building, floor, instructions', 'Rue, immeuble, étage, instructions', 'الزنقة، العمارة، الطابق، تعليمات التوصيل')),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      if (label.text.trim().isEmpty || details.text.trim().isEmpty) return;
+                      await ref.read(deliveryAddressProvider.notifier).add(
+                        label: label.text.trim(),
+                        details: details.text.trim(),
+                      );
+                      if (context.mounted) Navigator.pop(sheet);
+                    },
+                    icon: const Icon(Icons.add_location_alt_outlined),
+                    label: Text(tr(context, 'Save address', 'Enregistrer l’adresse', 'حفظ العنوان')),
+                  ),
+                ),
+              ],
             ),
-            Text('${state.radiusKm.round()} km', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            TextField(controller: label, decoration: InputDecoration(labelText: tr(context, 'Address name (Home, Work...)', 'Nom (Maison, Travail...)', 'اسم العنوان (الدار، الخدمة...)'))),
-            const SizedBox(height: 8),
-            TextField(controller: details, decoration: InputDecoration(labelText: tr(context, 'Street, building, floor, instructions', 'Rue, immeuble, étage, instructions', 'الزنقة، العمارة، الطابق، تعليمات التوصيل')), minLines: 1, maxLines: 2),
-            const SizedBox(height: 14),
-            SizedBox(width: double.infinity, child: ElevatedButton.icon(
-              onPressed: () {
-                if (label.text.trim().isEmpty || details.text.trim().isEmpty) return;
-                ref.read(deliveryAddressProvider.notifier).add(label: label.text.trim(), details: details.text.trim());
-                Navigator.pop(sheet);
-              },
-              icon: const Icon(Icons.add_location_alt_outlined),
-              label: Text(tr(context, 'Save address', 'Enregistrer l’adresse', 'حفظ العنوان')),
-            )),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     ),
   );
 }
