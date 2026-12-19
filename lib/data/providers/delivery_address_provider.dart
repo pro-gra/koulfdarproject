@@ -124,6 +124,8 @@ class DeliveryAddressController extends Notifier<DeliveryAddressState> {
             : (addresses.isNotEmpty ? addresses.first.id : 'unset'),
         radiusKm: radius,
       );
+    } catch (_) {
+      // Keep the guest/default address state if profile data is unavailable.
     } finally {
       state = state.copyWith(loading: false);
     }
