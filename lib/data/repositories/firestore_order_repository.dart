@@ -151,7 +151,7 @@ class FirestoreOrderRepository {
     final Timestamp? created = data['createdAt'] is Timestamp
         ? data['createdAt'] as Timestamp
         : null;
-    final items = (data['items'] as List? ?? []).whereType<Map>().map((raw) {
+    final items = (data['items'] as List<dynamic>? ?? []).whereType<Map<String, dynamic>>().map((raw) {
       return OrderItem(
         dishId: raw['dishId'] as String? ?? '',
         title: _localized(raw['title']),
@@ -160,7 +160,7 @@ class FirestoreOrderRepository {
         photo: raw['photo'] as String? ?? '',
       );
     }).toList();
-    final history = (data['history'] as List? ?? []).whereType<Map>().map((raw) {
+    final history = (data['history'] as List<dynamic>? ?? []).whereType<Map<String, dynamic>>().map((raw) {
       final rawAt = raw['at'];
       final DateTime eventDate = rawAt is Timestamp ? rawAt.toDate() : DateTime.now();
       return OrderEvent(
