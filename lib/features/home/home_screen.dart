@@ -314,8 +314,69 @@ class _StudioHome extends ConsumerWidget {
     );
   }
 }
-class StudioOrdersPage extends ConsumerWidget{const StudioOrdersPage();@override Widget build(BuildContext context,WidgetRef ref){final orders=ref.watch(cookOrdersProvider);return PageFrame(title:tr(context,'Incoming orders','Commandes reçues','الطلبات الواردة'),child:orders.isEmpty?EmptyView(title:tr(context,'No requests yet','Pas encore de demandes','مازال ما كايناش طلبات'),subtitle:tr(context,'New orders will appear here.','Les commandes apparaîtront ici.','الطلبات غادي يبانوا هنا.'),icon:Icons.inbox):ListView.separated(padding:const EdgeInsets.all(18),itemCount:orders.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(c,i)=>OrderTile(order:orders[i],cookMode:true));}}
-class StudioDishesPage extends ConsumerWidget{const StudioDishesPage();@override Widget build(BuildContext context,WidgetRef ref){final dishes=ref.watch(studioDishesProvider);return PageFrame(title:tr(context,'Your dishes','Vos plats','الأطباق ديالك'),fab:FloatingActionButton.extended(onPressed:()=>dishEditor(context,ref),icon:const Icon(Icons.add),label:Text(tr(context,'Add dish','Ajouter un plat','زيد طبق')),child:ListView.separated(padding:const EdgeInsets.all(18),itemCount:dishes.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(c,i)=>Card(child:ListTile(leading:ClipRRect(borderRadius:BorderRadius.circular(10),child:AppImage(url:dishes[i].cover,width:55,height:55)),title:Text(dishes[i].title.of(Localizations.localeOf(context))),subtitle:Text(dishes[i].price.toString()+' MAD'),trailing:Switch(value:dishes[i].isActive,onChanged:(v)=>ref.read(studioDishesProvider.notifier).setActive(dishes[i].id,v)),onTap:()=>dishEditor(context,ref,existing:dishes[i])))));}}
+class StudioOrdersPage extends ConsumerWidget {
+  const StudioOrdersPage();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orders = ref.watch(cookOrdersProvider);
+    final empty = EmptyView(
+      title: tr(context, 'No requests yet', 'Pas encore de demandes', 'مازال ما كايناش طلبات'),
+      subtitle: tr(context, 'New orders will appear here.', 'Les commandes apparaîtront ici.', 'الطلبات غادي يبانوا هنا.'),
+      icon: Icons.inbox,
+    );
+    return PageFrame(
+      title: tr(context, 'Incoming orders', 'Commandes reçues', 'الطلبات الواردة'),
+      child: orders.isEmpty
+          ? empty
+          : ListView.separated(
+              padding: const EdgeInsets.all(18),
+              itemCount: orders.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) => OrderTile(order: orders[index], cookMode: true),
+            ),
+    );
+  }
+}
+
+class StudioDishesPage extends ConsumerWidget {
+  const StudioDishesPage();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dishes = ref.watch(studioDishesProvider);
+    return PageFrame(
+      title: tr(context, 'Your dishes', 'Vos plats', 'الأطباق ديالك'),
+      fab: FloatingActionButton.extended(
+        onPressed: () => dishEditor(context, ref),
+        icon: const Icon(Icons.add),
+        label: Text(tr(context, 'Add dish', 'Ajouter un plat', 'زيد طبق')),
+      ),
+      child: ListView.separated(
+        padding: const EdgeInsets.all(18),
+        itemCount: dishes.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final dish = dishes[index];
+          return Card(
+            child: ListTile(
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: AppImage(url: dish.cover, width: 55, height: 55),
+              ),
+              title: Text(dish.title.of(Localizations.localeOf(context))),
+              subtitle: Text(dish.price.toString() + ' MAD'),
+              trailing: Switch(
+                value: dish.isActive,
+                onChanged: (value) => ref.read(studioDishesProvider.notifier).setActive(dish.id, value),
+              ),
+              onTap: () => dishEditor(context, ref, existing: dish),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class EarningsPage extends ConsumerWidget {
   const EarningsPage();
   @override
