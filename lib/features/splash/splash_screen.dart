@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/localization/l10n_ext.dart';
 import '../../core/theme/app_motion.dart';
@@ -11,8 +13,8 @@ import '../../core/widgets/appear.dart';
 import '../../core/widgets/brand/koulfdar_logo.dart';
 import '../../core/widgets/shapes/zellige.dart';
 import '../../data/providers/session_providers.dart';
+import '../../data/repositories/firebase_user_repository.dart';
 
-/// Logo on a fading zellige field, then hands over to onboarding or home.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -27,19 +29,42 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     duration: AppMotion.slow,
   )..forward();
   Timer? _timer;
+  bool _leaving = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 1600), _leave);
+    _timer = Timer(const Duration(milliseconds: 900), _leave);
   }
 
-  void _leave() {
-    if (!mounted) {
+  Future<void> _leave() async {
+    if (!mounted || _leaving) return;
+    _leaving = true;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        final repository = FirebaseUserRepository();
+        final profile = await repository.getProfile(user.uid);
+        final application = await repository.getCookApplication(user.uid);
+        if (!mounted) return;
+        ref.read(sessionProvider.notifier).restoreProfile(
+          user: user,
+          profile: profile,
+          application: application,
+        );
+      } catch (_) {
+        // Keep the authenticated session available even if profile hydration
+        // is temporarily unavailable; the profile screen can retry later.
+      }
+      if (!mounted) return;
+      context.go('/b/home');
       return;
     }
-    final bool seen = ref.read(onboardingSeenProvider);
-    context.go(seen ? '/b/home' : '/onboarding');
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    context.go(prefs.getBool('koulfdar_onboarding_seen') == true
+        ? '/b/home'
+        : '/onboarding');
   }
 
   @override
