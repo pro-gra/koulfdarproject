@@ -82,7 +82,7 @@ class KoulfdarWordmark extends StatelessWidget {
             Text(
               context.l10n.appName,
               style: AppTypography.wordmark(
-                arabic: context.isArabic,
+                arabic: false,
                 size: fontSize,
                 color: ink,
               ),
