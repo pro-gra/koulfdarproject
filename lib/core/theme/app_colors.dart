@@ -32,7 +32,7 @@ abstract final class AppColors {
   static const Color sand = Color(0xFFF2E6DA);
   static const Color sandDeep = Color(0xFFE5D3C2);
   static const Color charcoal = Color(0xFF2B211C);
-  static const Color muted = Color(0xFF76675F);
+  static const Color muted = Color(0xFF62683A);
   static const Color lightCard = Color(0xFFFFFCF8);
   static const Color lightBorder = Color(0xFFECE0D5);
   static const Color lightOutline = Color(0xFFD8C8BA);
@@ -42,7 +42,7 @@ abstract final class AppColors {
   static const Color darkSurface = Color(0xFF24201C);
   static const Color darkSurfaceElevated = Color(0xFF302923);
   static const Color darkText = Color(0xFFFFF3E9);
-  static const Color darkMuted = Color(0xFFC2B2A5);
+  static const Color darkMuted = Color(0xFFC4C99B);
   static const Color darkOutline = Color(0xFF625247);
   static const Color darkBorder = Color(0xFF40372F);
 
