@@ -138,5 +138,94 @@
     }
   },
   "semVerified": "Verified cook",
-  "semNotifications": "Notifications"
+  "semNotifications": "Notifications",
+  "dishNew": "New",
+  "dishSoldOut": "Sold out",
+  "dishNotToday": "Not today",
+  "onbTitle1": "Discover neighbors who cook",
+  "onbBody1": "Fresh homemade dishes from cooks right in your neighborhood.",
+  "onbTitle2": "Order in a few taps",
+  "onbBody2": "Pick a dish, choose pickup or delivery, and pay cash when it arrives.",
+  "onbTitle3": "Cook and earn",
+  "onbBody3": "Turn your family recipes into income. Post your first dish in two minutes.",
+  "onbGetStarted": "Get started",
+  "onbChooseLanguage": "Choose your language",
+  "authPhoneTitle": "What is your phone number?",
+  "authPhoneBody": "We will text you a verification code.",
+  "authSendCode": "Send code",
+  "authGuest": "Continue as guest",
+  "authPhoneInvalid": "Enter a valid Moroccan mobile number",
+  "authOtpTitle": "Enter the code",
+  "authOtpBody": "We sent a 6-digit code to {phone}",
+  "@authOtpBody": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "authVerify": "Verify",
+  "authResendIn": "Resend code in {seconds}s",
+  "@authResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "authResend": "Resend code",
+  "authCodeSent": "Code sent again",
+  "authChangeNumber": "Change number",
+  "authCodeLabel": "Verification code",
+  "authTerms": "By continuing you accept our terms and privacy policy.",
+  "authDemoHint": "Demo mode: any 6 digits work.",
+  "homeGreeting": "Salam, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGreetingGuest": "Salam, neighbor",
+  "homeCooksNear": "Cooks near",
+  "homeSearchHint": "Search dishes, cooks, neighborhoods",
+  "homeNoNotifications": "No new notifications",
+  "homeBannerTitle": "Ramadan Kareem",
+  "homeBannerBody": "Iftar, chebakia and sellou from home cooks near you. Pre-order today.",
+  "homeBannerCta": "Browse sweets",
+  "homeNearTitle": "Cooking today near you",
+  "homeTopCooks": "Top-rated cooks",
+  "homeNewTitle": "New this week",
+  "homeEmptyBody": "Check back later or explore all dishes.",
+  "searchHint": "Search dishes or cooks",
+  "searchRecent": "Recent searches",
+  "searchClear": "Clear",
+  "searchPopular": "Popular right now",
+  "searchResults": "{count} dishes",
+  "@searchResults": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "searchSort": "Sort",
+  "searchEmptyTitle": "No dishes found",
+  "searchEmptyBody": "Try a different word or loosen your filters.",
+  "searchResetFilters": "Reset filters",
+  "filterTitle": "Filters",
+  "filterMaxPrice": "Maximum price",
+  "filterFulfillment": "Pickup or delivery",
+  "filterAny": "Any",
+  "filterDietary": "Dietary needs",
+  "filterMinRating": "Minimum rating",
+  "filterAvailableToday": "Available today",
+  "filterAvailableTodayHint": "Hide dishes that are sold out or not offered today.",
+  "sortTitle": "Sort by",
+  "sortRecommended": "Recommended",
+  "sortRating": "Top rated",
+  "sortPriceLow": "Price: low to high",
+  "sortPriceHigh": "Price: high to low",
+  "sortNearest": "Nearest"
 }
