@@ -58,6 +58,11 @@ class FirebaseUserRepository {
     }, SetOptions(merge: true));
   }
 
+  Future<Map<String, dynamic>?> getCookProfile(String uid) async {
+    final snapshot = await _firestore.collection('cooks').doc(uid).get();
+    return snapshot.data();
+  }
+
   Future<Map<String, dynamic>?> getCookApplication(String uid) async {
     final snapshot = await _firestore.collection('cookApplications').doc(uid).get();
     return snapshot.data();
@@ -101,8 +106,11 @@ class FirebaseUserRepository {
     if (user == null) throw StateError('Sign in is required.');
     if (role == 'cook') {
       final application = await getCookApplication(user.uid);
-      if (application?['status'] != 'approved') {
-        throw StateError('Your cook account has not been approved yet.');
+      final cook = await getCookProfile(user.uid);
+      if (application?['status'] != 'approved' ||
+          cook?['isApproved'] != true ||
+          cook?['isPublished'] != true) {
+        throw StateError('Your cook profile is still being reviewed or published.');
       }
     }
     await _users.doc(user.uid).set(<String, dynamic>{
