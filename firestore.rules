@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function owns(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read: if owns(userId);
+      allow create: if owns(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'buyer'
+        && request.resource.data.cookStatus == 'none';
+      allow update: if owns(userId)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.cookStatus == resource.data.cookStatus
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'photoUrl', 'defaultAddress', 'locale', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /cookApplications/{userId} {
+      allow read: if owns(userId);
+      allow create: if owns(userId)
+        && request.resource.data.userId == userId
+        && request.resource.data.status == 'pending';
+      allow update, delete: if false;
+    }
+
+    match /cooks/{cookId} {
+      allow read: if resource.data.isPublished == true
+        || (signedIn() && request.auth.uid == cookId);
+      allow write: if false;
+    }
+
+    match /dishes/{dishId} {
+      allow read: if resource.data.status == 'available';
+      allow write: if false;
+    }
+
+    match /orders/{orderId} {
+      allow create: if signedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid
+          || resource.data.cookId == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    match /users/{userId}/favorites/{dishId} {
+      allow read, write: if owns(userId);
+    }
+
+    match /users/{userId}/addresses/{addressId} {
+      allow read, write: if owns(userId);
+    }
+  }
+}
