@@ -18,6 +18,7 @@ import '../../data/providers/orders_providers.dart';
 import '../../data/providers/search_providers.dart';
 import '../../data/providers/session_providers.dart';
 import '../../data/providers/studio_providers.dart';
+import '../../data/providers/delivery_address_provider.dart';
 
 String tr(BuildContext c,String en,String fr,String ar){switch(Localizations.localeOf(c).languageCode){case 'fr':return fr;case 'ar':return ar;default:return en;}}
 String cat(BuildContext c,DishCategory v){switch(v){case DishCategory.couscous:return tr(c,'Couscous','Couscous','كسكس');case DishCategory.tajine:return tr(c,'Tajine','Tajine','طاجين');case DishCategory.soups:return tr(c,'Soups','Soupes','شوربات');case DishCategory.pastries:return tr(c,'Pastries','Pâtisseries','معجنات');case DishCategory.sweets:return tr(c,'Sweets','Douceurs','حلويات');case DishCategory.drinks:return tr(c,'Drinks','Boissons','مشروبات');case DishCategory.ready:return tr(c,'Ready to eat','Prêt à manger','جاهز للأكل');}}
@@ -190,9 +191,9 @@ class BuyerHome extends ConsumerWidget{
  @override Widget build(BuildContext context,WidgetRef ref){
   final async=ref.watch(catalogProvider);final locale=ref.watch(localeProvider)??Localizations.localeOf(context);
   return async.when(loading:()=>const LoadingView(),error:(e,s)=>RetryView(onRetry:()=>ref.invalidate(catalogProvider)),data:(catalog){
-   final dishes=catalog.dishes.where((d)=>d.isActive&&d.availableToday&&!d.soldOut).toList();final cooks=catalog.cooks.where((c)=>!c.isPaused).toList();
+   final dishes=catalog.dishes.where((d)=>d.isActive&&d.availableToday&&!d.soldOut).toList();final radius=ref.watch(deliveryAddressProvider).radiusKm;final cooks=catalog.cooks.where((c)=>!c.isPaused&&c.distanceKm<=radius).toList();
    return CustomScrollView(slivers:[
-    SliverPadding(padding:const EdgeInsets.fromLTRB(20,18,20,0),sliver:SliverToBoxAdapter(child:Row(children:[Text('koulfdar',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:context.tileBlue,fontWeight:FontWeight.w900,letterSpacing:-1)),const Spacer(),Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:context.softFill,borderRadius:BorderRadius.circular(24)),child:Row(children:[Icon(Icons.location_on_outlined,color:context.tileBlue,size:16),const SizedBox(width:5),Text(AppConfig.city,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700))]))]))),
+    SliverPadding(padding:const EdgeInsets.fromLTRB(20,18,20,0),sliver:SliverToBoxAdapter(child:Row(children:[Text('koulfdar',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:context.tileBlue,fontWeight:FontWeight.w900,letterSpacing:-1)),const Spacer(),Consumer(builder:(context,ref,_) {final address=ref.watch(deliveryAddressProvider);return InkWell(borderRadius:BorderRadius.circular(24),onTap:()=>showAddressPicker(context,ref),child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:context.softFill,borderRadius:BorderRadius.circular(24)),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.location_on_outlined,color:context.tileBlue,size:16),const SizedBox(width:5),ConstrainedBox(constraints:const BoxConstraints(maxWidth:150),child:Text(address.selected.label,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700))),const SizedBox(width:4),const Icon(Icons.keyboard_arrow_down_rounded,size:16)])));})]))),
     SliverPadding(padding:const EdgeInsets.fromLTRB(20,25,20,0),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(context,'Salam, welcome home','Salam, bienvenue chez vous','سلام، مرحبا بيك'),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(tr(context,'A good meal is closer than you think.','Un bon repas est plus proche que vous ne le pensez.','الماكلة الزوينة قريبة ليك.'),style:TextStyle(color:context.mutedColor)),const SizedBox(height:18),InkWell(onTap:onExplore,borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(16),border:Border.all(color:context.borderColor)),child:Row(children:[Icon(Icons.search_rounded,color:context.mutedColor),const SizedBox(width:10),Expanded(child:Text(tr(context,'Search dishes and cooks…','Chercher un plat ou une cuisinière…','قلب على طبق ولا طباخة…'),style:TextStyle(color:context.mutedColor))),Icon(Icons.tune_rounded,color:context.tileBlue)])))]))),
     SliverToBoxAdapter(child:SectionTitle(title:tr(context,'What are you craving?','De quoi avez-vous envie ?','شنو كتشهي؟'),action:tr(context,'See all','Tout voir','شوف الكل'),onTap:onExplore)),
     SliverToBoxAdapter(child:SizedBox(height:94,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:20),children:DishCategory.values.map((c)=>Padding(padding:const EdgeInsetsDirectional.only(end:9),child:InkWell(onTap:(){ref.read(searchFiltersProvider.notifier).setCategory(c);onExplore();},child:Container(width:100,decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(17),border:Border.all(color:context.borderColor)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(catIcon(c),color:context.tileBlue,size:24),const SizedBox(height:7),Text(cat(context,c),style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))]))))).toList()))),
@@ -481,3 +482,63 @@ void showFilters(BuildContext context,WidgetRef ref){final old=ref.read(searchFi
 void dishEditor(BuildContext context,WidgetRef ref,{Dish? existing}){final title=TextEditingController(text:existing?.title.en??'');final desc=TextEditingController(text:existing?.description.en??'');final price=TextEditingController(text:(existing?.price??35).toString());showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,builder:(s)=>Padding(padding:EdgeInsets.fromLTRB(20,12,20,MediaQuery.viewInsetsOf(context).bottom+24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(existing==null?tr(context,'Add a dish','Ajouter un plat','زيد طبق'):tr(context,'Edit dish','Modifier le plat','بدل الطبق'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),TextField(controller:title,decoration:InputDecoration(labelText:tr(context,'Dish name','Nom du plat','اسم الطبق'))),const SizedBox(height:9),TextField(controller:desc,decoration:InputDecoration(labelText:tr(context,'Description','Description','الوصف'))),const SizedBox(height:9),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Price (MAD)')),const SizedBox(height:14),SizedBox(width:double.infinity,child:ElevatedButton(onPressed:(){final old=existing;ref.read(studioDishesProvider.notifier).upsert(Dish(id:old?.id??ref.read(studioDishesProvider.notifier).newId(),cookId:'cook_me',title:LocalizedText(title.text,title.text,title.text),description:LocalizedText(desc.text,desc.text,desc.text),ingredients:old?.ingredients??const LocalizedText.same('Homemade ingredients'),photos:old?.photos??const [],price:int.tryParse(price.text)??35,portions:old?.portions??2,category:old?.category??DishCategory.ready,prepMinutes:old?.prepMinutes??35,ratingAvg:old?.ratingAvg??5,isNew:old==null));Navigator.pop(s);},child:Text(tr(context,'Save dish','Enregistrer','حفظ الطبق'))))])));}
 
 
+
+
+void showAddressPicker(BuildContext context, WidgetRef ref) {
+  final state = ref.read(deliveryAddressProvider);
+  final label = TextEditingController();
+  final details = TextEditingController();
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (context, setSheet) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr(context, 'Your delivery location', 'Votre adresse de livraison', 'عنوان التوصيل ديالك'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            Text(tr(context, 'Find homemade food within 5 km of your address.', 'Trouvez des plats maison dans un rayon de 5 km.', 'قلب على الماكلة البلدية فحدود 5 كلم من عنوانك.'), style: TextStyle(color: Theme.of(context).hintColor)),
+            const SizedBox(height: 12),
+            ...state.addresses.map((address) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(address.isCurrentLocation ? Icons.my_location : Icons.home_outlined),
+              title: Text(address.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(address.details),
+              trailing: state.selected.id == address.id ? const Icon(Icons.check_circle, color: AppColors.mintGreen) : null,
+              onTap: () { ref.read(deliveryAddressProvider.notifier).select(address.id); Navigator.pop(sheet); },
+            )),
+            const Divider(),
+            Text(tr(context, 'Search radius', 'Rayon de recherche', 'نطاق البحث'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Slider(
+              value: state.radiusKm,
+              min: 1,
+              max: 10,
+              divisions: 9,
+              label: '${state.radiusKm.round()} km',
+              onChanged: (value) => setSheet(() => ref.read(deliveryAddressProvider.notifier).setRadius(value)),
+            ),
+            Text('${state.radiusKm.round()} km', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            TextField(controller: label, decoration: InputDecoration(labelText: tr(context, 'Address name (Home, Work...)', 'Nom (Maison, Travail...)', 'اسم العنوان (الدار، الخدمة...)'))),
+            const SizedBox(height: 8),
+            TextField(controller: details, decoration: InputDecoration(labelText: tr(context, 'Street, building, floor, instructions', 'Rue, immeuble, étage, instructions', 'الزنقة، العمارة، الطابق، تعليمات التوصيل')), minLines: 1, maxLines: 2),
+            const SizedBox(height: 14),
+            SizedBox(width: double.infinity, child: ElevatedButton.icon(
+              onPressed: () {
+                if (label.text.trim().isEmpty || details.text.trim().isEmpty) return;
+                ref.read(deliveryAddressProvider.notifier).add(label: label.text.trim(), details: details.text.trim());
+                Navigator.pop(sheet);
+              },
+              icon: const Icon(Icons.add_location_alt_outlined),
+              label: Text(tr(context, 'Save address', 'Enregistrer l’adresse', 'حفظ العنوان')),
+            )),
+          ],
+        ),
+      ),
+    ),
+  );
+}
