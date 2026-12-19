@@ -1,9 +1,12 @@
-import '../mock/mock_data.dart';
+import 'dart:math' as math;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../core/utils/localized_text.dart';
 import '../models/cook.dart';
 import '../models/dish.dart';
 import '../models/review.dart';
 
-/// Everything a buyer can browse, with fast lookups.
 class Catalog {
   Catalog({
     required this.cooks,
@@ -28,22 +31,169 @@ class Catalog {
       reviews.where((Review r) => r.cookId == cookId).toList();
 }
 
-/// Read side of the marketplace. Replace [MockCatalogRepository] with a
-/// Firestore-backed implementation; the UI only depends on this interface.
 abstract class CatalogRepository {
-  Future<Catalog> load();
+  Future<Catalog> load({
+    double? latitude,
+    double? longitude,
+    double radiusKm = 50,
+  });
 }
 
-class MockCatalogRepository implements CatalogRepository {
-  const MockCatalogRepository();
+/// Public marketplace records come only from published Firestore documents.
+/// Empty collections intentionally produce an empty marketplace, never demos.
+class FirestoreCatalogRepository implements CatalogRepository {
+  FirestoreCatalogRepository({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
 
   @override
-  Future<Catalog> load() async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    return Catalog(
-      cooks: buildMockCooks(),
-      dishes: buildMockDishes(),
-      reviews: buildMockReviews(),
+  Future<Catalog> load({
+    double? latitude,
+    double? longitude,
+    double radiusKm = 50,
+  }) async {
+    final cookQuery = await _firestore
+        .collection('cooks')
+        .where('isPublished', isEqualTo: true)
+        .get();
+    final cooks = <Cook>[];
+    for (final doc in cookQuery.docs) {
+      final cook = _cookFromDoc(doc);
+      final distance = _distanceKm(latitude, longitude, cook.latitude, cook.longitude);
+      if (latitude != null && longitude != null) {
+        if (distance == null || distance > radiusKm) continue;
+        cooks.add(cook.copyWith(distanceKm: distance));
+      } else {
+        cooks.add(cook.copyWith(distanceKm: double.infinity));
+      }
+    }
+
+    final cookIds = cooks.map((c) => c.id).toSet();
+    final dishQuery = await _firestore
+        .collection('dishes')
+        .where('status', isEqualTo: 'available')
+        .get();
+    final dishes = dishQuery.docs
+        .map(_dishFromDoc)
+        .where((dish) => cookIds.contains(dish.cookId))
+        .toList();
+
+    final reviewQuery = await _firestore
+        .collection('reviews')
+        .where('isPublic', isEqualTo: true)
+        .get();
+    final reviews = reviewQuery.docs
+        .map(_reviewFromDoc)
+        .where((review) => cookIds.contains(review.cookId))
+        .toList();
+
+    return Catalog(cooks: cooks, dishes: dishes, reviews: reviews);
+  }
+
+  Cook _cookFromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    final point = data['location'];
+    final geo = point is GeoPoint ? point : null;
+    return Cook(
+      id: doc.id,
+      slug: _string(data['slug'], doc.id),
+      name: _localized(data['name'], fallback: 'Home cook'),
+      neighborhood: _localized(data['neighborhood']),
+      bio: _localized(data['bio']),
+      avatarUrl: _string(data['avatarUrl']),
+      kitchenPhotos: _strings(data['kitchenPhotos']),
+      verified: data['verified'] == true,
+      ratingAvg: _double(data['ratingAvg']),
+      ratingCount: _int(data['ratingCount']),
+      ordersCompleted: _int(data['ordersCompleted']),
+      cookingSince: _int(data['cookingSince'], 2020),
+      offersDelivery: data['offersDelivery'] == true,
+      deliveryFee: _int(data['deliveryFee'], 10),
+      responseMinutes: _int(data['responseMinutes'], 15),
+      latitude: _double(data['latitude'], geo?.latitude),
+      longitude: _double(data['longitude'], geo?.longitude),
+      isPaused: data['isPaused'] == true,
+    );
+  }
+
+  Dish _dishFromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    return Dish(
+      id: doc.id,
+      cookId: _string(data['cookId']),
+      title: _localized(data['title'], fallback: 'Dish'),
+      description: _localized(data['description']),
+      ingredients: _localized(data['ingredients']),
+      photos: _strings(data['photos']),
+      price: _int(data['price']),
+      portions: _int(data['portions'], 1),
+      category: _enumValue(DishCategory.values, data['category'], DishCategory.ready),
+      tags: _enumSet(DietaryTag.values, data['tags']),
+      availableToday: data['availableToday'] != false,
+      quantityLeft: _int(data['quantityLeft']),
+      prepMinutes: _int(data['prepMinutes'], 45),
+      ratingAvg: _double(data['ratingAvg']),
+      ratingCount: _int(data['ratingCount']),
+      isActive: data['isActive'] != false && data['status'] == 'available',
+      isNew: data['isNew'] == true,
+      mode: _enumValue(AvailabilityMode.values, data['mode'], AvailabilityMode.daily),
+      days: _intSet(data['days']),
+    );
+  }
+
+  Review _reviewFromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    final created = data['createdAt'];
+    return Review(
+      id: doc.id,
+      cookId: _string(data['cookId']),
+      author: _string(data['authorName'], 'Koulfdar customer'),
+      rating: _int(data['rating']).clamp(1, 5),
+      comment: _string(data['comment']),
+      date: created is Timestamp ? created.toDate() : DateTime.now(),
     );
   }
 }
+
+LocalizedText _localized(dynamic value, {String fallback = ''}) {
+  if (value is Map) {
+    return LocalizedText(
+      _string(value['en'], fallback),
+      _string(value['fr'], fallback),
+      _string(value['ar'], fallback),
+    );
+  }
+  return LocalizedText.same(_string(value, fallback));
+}
+String _string(dynamic value, [String fallback = '']) =>
+    value is String ? value : fallback;
+int _int(dynamic value, [int fallback = 0]) =>
+    value is num ? value.round() : fallback;
+double _double(dynamic value, [double? fallback]) =>
+    value is num ? value.toDouble() : (fallback ?? 0);
+List<String> _strings(dynamic value) =>
+    value is Iterable ? value.whereType<String>().toList() : <String>[];
+Set<int> _intSet(dynamic value) => value is Iterable
+    ? value.whereType<num>().map((v) => v.toInt()).toSet()
+    : <int>{1, 2, 3, 4, 5, 6, 7};
+Set<T> _enumSet<T extends Enum>(List<T> values, dynamic raw) {
+  if (raw is! Iterable) return <T>{};
+  return raw.whereType<String>()
+      .map((name) => values.where((v) => v.name == name).firstOrNull)
+      .whereType<T>().toSet();
+}
+T _enumValue<T extends Enum>(List<T> values, dynamic raw, T fallback) =>
+    values.where((v) => v.name == raw).firstOrNull ?? fallback;
+
+double? _distanceKm(double? lat1, double? lon1, double? lat2, double? lon2) {
+  if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
+  const earthRadius = 6371.0;
+  final dLat = _radians(lat2 - lat1);
+  final dLon = _radians(lon2 - lon1);
+  final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+      math.cos(_radians(lat1)) * math.cos(_radians(lat2)) *
+      math.sin(dLon / 2) * math.sin(dLon / 2);
+  return earthRadius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+}
+double _radians(double degrees) => degrees * math.pi / 180;
