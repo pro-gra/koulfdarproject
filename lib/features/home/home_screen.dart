@@ -351,7 +351,7 @@ class ProfilePage extends ConsumerWidget {
               icon: Icons.soup_kitchen_outlined,
               title: tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'),
               subtitle: tr(context, 'Create an account to apply and share your food', 'Connectez-vous pour proposer vos plats', 'دخل لحسابك باش تقدم وتشارك الماكلة ديالك'),
-              onTap: () => context.go('/login'),
+              onTap: () => context.go('/login?next=/cook/apply'),
             )
           else if (session.cookStatus == CookStatus.none)
             SettingTile(
