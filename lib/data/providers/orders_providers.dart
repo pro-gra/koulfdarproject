@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/localized_text.dart';
 import '../models/order.dart';
+import '../models/cook.dart';
 import '../repositories/firestore_order_repository.dart';
 import 'cart_providers.dart';
 
@@ -75,7 +76,7 @@ class OrdersController extends Notifier<List<Order>> {
 
   Future<Order> place({
     required Cart cart,
-    required dynamic cook,
+    required Cook cook,
     required String buyerName,
   }) {
     return _repository.place(cart: cart, cook: cook, buyerName: buyerName);
@@ -85,7 +86,8 @@ class OrdersController extends Notifier<List<Order>> {
       _repository.setStatus(id, OrderStatus.cancelledByBuyer);
 
   Future<void> advance(String id) async {
-    final order = state.where((item) => item.id == id).firstOrNull;
+    Order? order;
+    for (final item in state) { if (item.id == id) { order = item; break; } }
     final next = order?.status.nextForCook;
     if (next != null) await _repository.setStatus(id, next);
   }
