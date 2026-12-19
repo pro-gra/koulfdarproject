@@ -6,7 +6,7 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/locale_provider.dart';
 import '../core/theme/theme_provider.dart';
 import '../features/home/home_screen.dart';
-final GoRouter _router=GoRouter(routes:<RouteBase>[GoRoute(path:'/',builder:(context,state)=>const HomeScreen())]);
+final GoRouter _router=GoRouter(routes:<RouteBase>[GoRoute(path:'/',builder:(context,state)=>const EntryGate())]);
 class KoulfdarApp extends ConsumerWidget{
  const KoulfdarApp({super.key});
  @override Widget build(BuildContext context,WidgetRef ref){
