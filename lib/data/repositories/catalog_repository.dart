@@ -179,12 +179,14 @@ Set<int> _intSet(dynamic value) => value is Iterable
     : <int>{1, 2, 3, 4, 5, 6, 7};
 Set<T> _enumSet<T extends Enum>(List<T> values, dynamic raw) {
   if (raw is! Iterable) return <T>{};
-  return raw.whereType<String>()
-      .map((name) => values.where((v) => v.name == name).firstOrNull)
-      .whereType<T>().toSet();
+  return values.where((value) => raw.contains(value.name)).toSet();
 }
-T _enumValue<T extends Enum>(List<T> values, dynamic raw, T fallback) =>
-    values.where((v) => v.name == raw).firstOrNull ?? fallback;
+T _enumValue<T extends Enum>(List<T> values, dynamic raw, T fallback) {
+  for (final value in values) {
+    if (value.name == raw) return value;
+  }
+  return fallback;
+}
 
 double? _distanceKm(double? lat1, double? lon1, double? lat2, double? lon2) {
   if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
