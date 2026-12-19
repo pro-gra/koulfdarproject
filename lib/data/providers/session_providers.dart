@@ -1,7 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/session.dart';
+import '../repositories/firebase_user_repository.dart';
 
 final NotifierProvider<SessionController, Session> sessionProvider =
     NotifierProvider<SessionController, Session>(SessionController.new);
@@ -11,19 +13,35 @@ class SessionController extends Notifier<Session> {
   Session build() {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const Session();
-    return Session(
+    return Session(signedIn: true, phone: user.phoneNumber ?? '', name: user.displayName ?? '');
+  }
+
+  void restoreProfile({
+    required User user,
+    Map<String, dynamic>? profile,
+    Map<String, dynamic>? application,
+  }) {
+    final cookStatusValue = application?['status'] ?? profile?['cookStatus'] ?? 'none';
+    final cookStatus = switch (cookStatusValue) {
+      'pending' => CookStatus.pending,
+      'approved' => CookStatus.approved,
+      _ => CookStatus.none,
+    };
+    final role = profile?['activeRole'] == 'cook' && cookStatus == CookStatus.approved
+        ? AppRole.cook
+        : AppRole.buyer;
+    state = Session(
       signedIn: true,
       phone: user.phoneNumber ?? '',
-      name: user.displayName ?? '',
+      name: (profile?['displayName'] as String?) ?? user.displayName ?? '',
+      cookStatus: cookStatus,
+      role: role,
+      cookNeighborhood: (application?['neighborhood'] as String?) ?? '',
     );
   }
 
   void signIn(String phone) {
-    state = state.copyWith(
-      signedIn: true,
-      phone: phone,
-      name: state.name.isEmpty ? 'Salma' : state.name,
-    );
+    state = state.copyWith(signedIn: true, phone: phone);
   }
 
   Future<void> signOut() async {
@@ -31,25 +49,34 @@ class SessionController extends Notifier<Session> {
     state = const Session();
   }
 
-  void submitCookApplication({
+  Future<void> submitCookApplication({
     required String name,
     required String neighborhood,
-  }) {
+    required String bio,
+    required String cuisine,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('Sign in before applying to become a cook.');
+    await FirebaseUserRepository().submitCookApplication(
+      user: user,
+      name: name,
+      neighborhood: neighborhood,
+      bio: bio,
+      cuisine: cuisine,
+    );
     state = state.copyWith(
-      name: name.isEmpty ? state.name : name,
+      name: name,
       cookNeighborhood: neighborhood,
       cookStatus: CookStatus.pending,
+      role: AppRole.buyer,
     );
   }
 
-  /// Mock for the admin approving the application.
-  void approveCook() {
-    state = state.copyWith(cookStatus: CookStatus.approved, role: AppRole.cook);
-  }
-
-  void switchRole(AppRole role) {
-    if (role == AppRole.cook && !state.isCookApproved) {
-      return;
+  Future<void> switchRole(AppRole role) async {
+    if (role == AppRole.cook && !state.isCookApproved) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseUserRepository().setActiveRole(role.name);
     }
     state = state.copyWith(role: role);
   }
@@ -60,7 +87,16 @@ final NotifierProvider<FlagController, bool> onboardingSeenProvider =
 
 class FlagController extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() {
+    SharedPreferences.getInstance().then((prefs) {
+      state = prefs.getBool('koulfdar_onboarding_seen') ?? false;
+    });
+    return false;
+  }
 
-  void set(bool value) => state = value;
+  Future<void> set(bool value) async {
+    state = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('koulfdar_onboarding_seen', value);
+  }
 }
