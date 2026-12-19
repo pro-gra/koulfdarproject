@@ -17,8 +17,12 @@ service cloud.firestore {
       allow update: if owns(userId)
         && request.resource.data.role == resource.data.role
         && request.resource.data.cookStatus == resource.data.cookStatus
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeRole'])
+          || request.resource.data.activeRole == 'buyer'
+          || (request.resource.data.activeRole == 'cook'
+            && get(/databases/$(database)/documents/cookApplications/$(userId)).data.status == 'approved'))
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'photoUrl', 'phoneNumber', 'defaultAddress', 'locale', 'updatedAt']);
+          .hasOnly(['displayName', 'photoUrl', 'phoneNumber', 'defaultAddress', 'locale', 'activeRole', 'updatedAt']);
       allow delete: if false;
     }
 
