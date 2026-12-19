@@ -9,7 +9,7 @@ abstract final class AppConfig {
   /// Toggles the seasonal (Ramadan) banner on the buyer home screen.
   static const bool seasonalBannerEnabled = true;
 
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '0.2.0';
 
   /// Fee a delivering cook charges in the mock data layer.
   static const int defaultDeliveryFee = 10;
