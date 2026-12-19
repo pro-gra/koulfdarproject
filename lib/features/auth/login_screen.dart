@@ -174,7 +174,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (widget.modal) {
       context.pop(false);
     } else {
-      context.go('/b/home');
+      context.go(widget.nextRoute ?? '/b/home');
     }
   }
 
