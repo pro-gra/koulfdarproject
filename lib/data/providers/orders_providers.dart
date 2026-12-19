@@ -1,122 +1,100 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/localized_text.dart';
-import '../mock/mock_data.dart';
-import '../models/cook.dart';
 import '../models/order.dart';
+import '../repositories/firestore_order_repository.dart';
 import 'cart_providers.dart';
 
 final NotifierProvider<OrdersController, List<Order>> ordersProvider =
     NotifierProvider<OrdersController, List<Order>>(OrdersController.new);
 
-/// Orders the signed-in person placed as a buyer, newest first.
 final Provider<List<Order>> buyerOrdersProvider = Provider<List<Order>>((Ref ref) {
-  final List<Order> all = ref.watch(ordersProvider);
-  return all.where((Order o) => o.buyerId == kMeBuyerId).toList()
-    ..sort((Order a, Order b) => b.createdAt.compareTo(a.createdAt));
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final orders = ref.watch(ordersProvider)
+      .where((order) => uid != null && order.buyerId == uid)
+      .toList();
+  orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  return orders;
 });
 
-/// Orders the signed-in person received as a cook, newest first.
 final Provider<List<Order>> cookOrdersProvider = Provider<List<Order>>((Ref ref) {
-  final List<Order> all = ref.watch(ordersProvider);
-  return all.where((Order o) => o.cookId == kMeCookId).toList()
-    ..sort((Order a, Order b) => b.createdAt.compareTo(a.createdAt));
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final orders = ref.watch(ordersProvider)
+      .where((order) => uid != null && order.cookId == uid)
+      .toList();
+  orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  return orders;
 });
 
 final ProviderFamily<Order?, String> orderByIdProvider =
     Provider.family<Order?, String>((Ref ref, String id) {
-  for (final Order o in ref.watch(ordersProvider)) {
-    if (o.id == id) {
-      return o;
-    }
+  for (final order in ref.watch(ordersProvider)) {
+    if (order.id == id) return order;
   }
   return null;
 });
 
 class OrdersController extends Notifier<List<Order>> {
-  int _seq = 2049;
+  final FirestoreOrderRepository _repository = FirestoreOrderRepository();
+  List<Order> _buyerOrders = [];
+  List<Order> _cookOrders = [];
+  StreamSubscription<List<Order>>? _buyerSubscription;
+  StreamSubscription<List<Order>>? _cookSubscription;
 
   @override
-  List<Order> build() => buildMockOrders(buildMockDishes(), buildMockCooks());
+  List<Order> build() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      _buyerSubscription = _repository.watchBuyer(uid).listen((orders) {
+        _buyerOrders = orders;
+        _publish();
+      });
+      _cookSubscription = _repository.watchCook(uid).listen((orders) {
+        _cookOrders = orders;
+        _publish();
+      });
+    }
+    ref.onDispose(() {
+      _buyerSubscription?.cancel();
+      _cookSubscription?.cancel();
+    });
+    return const <Order>[];
+  }
 
-  /// Turns the cart into a new "requested" order and returns it.
-  Order place({
+  void _publish() {
+    final merged = <String, Order>{};
+    for (final order in [..._buyerOrders, ..._cookOrders]) {
+      merged[order.id] = order;
+    }
+    state = merged.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  Future<Order> place({
     required Cart cart,
-    required Cook cook,
+    required dynamic cook,
     required String buyerName,
   }) {
-    _seq++;
-    final DateTime now = DateTime.now();
-    final Order order = Order(
-      id: 'K-$_seq',
-      buyerId: kMeBuyerId,
-      buyerName: buyerName,
-      cookId: cook.id,
-      cookName: cook.name,
-      cookAvatar: cook.avatarUrl,
-      items: <OrderItem>[
-        for (final CartLine l in cart.lines)
-          OrderItem(
-            dishId: l.dish.id,
-            title: l.dish.title,
-            price: l.dish.price,
-            qty: l.qty,
-            photo: l.dish.cover,
-          ),
-      ],
-      fulfillment: cart.fulfillment,
-      requestedTime: cart.time ?? now.add(const Duration(hours: 1)),
-      status: OrderStatus.requested,
-      createdAt: now,
-      history: <OrderEvent>[OrderEvent(status: OrderStatus.requested, at: now)],
-      addressNote: cart.address,
-      note: cart.note,
-      deliveryFee: cook.deliveryFee,
-    );
-    state = <Order>[order, ...state];
-    return order;
+    return _repository.place(cart: cart, cook: cook, buyerName: buyerName);
   }
 
-  void _update(String id, Order Function(Order) change) {
-    state = <Order>[
-      for (final Order o in state)
-        if (o.id == id) change(o) else o,
-    ];
+  Future<void> cancelByBuyer(String id) =>
+      _repository.setStatus(id, OrderStatus.cancelledByBuyer);
+
+  Future<void> advance(String id) async {
+    final order = state.where((item) => item.id == id).firstOrNull;
+    final next = order?.status.nextForCook;
+    if (next != null) await _repository.setStatus(id, next);
   }
 
-  void _moveTo(String id, OrderStatus status) {
-    _update(id, (Order o) {
-      return o.copyWith(
-        status: status,
-        history: <OrderEvent>[
-          ...o.history,
-          OrderEvent(status: status, at: DateTime.now()),
-        ],
-      );
-    });
-  }
+  Future<void> decline(String id) =>
+      _repository.setStatus(id, OrderStatus.declined);
 
-  /// Buyer cancels while the cook has not answered yet.
-  void cancelByBuyer(String id) => _moveTo(id, OrderStatus.cancelledByBuyer);
-
-  /// Cook moves the order along the happy path.
-  void advance(String id) {
-    final Order? o = state.cast<Order?>().firstWhere(
-          (Order? x) => x?.id == id,
-          orElse: () => null,
-        );
-    final OrderStatus? next = o?.status.nextForCook;
-    if (next != null) {
-      _moveTo(id, next);
-    }
-  }
-
-  void decline(String id) => _moveTo(id, OrderStatus.declined);
-
-  void rate(String id, int stars) {
-    _update(id, (Order o) => o.copyWith(rating: stars.clamp(1, 5).toInt()));
-  }
+  Future<void> rate(String id, int stars) =>
+      _repository.rate(id, stars);
 }
 
-/// Name shown on orders the signed-in person receives as a cook.
 const LocalizedText kMeCookName = LocalizedText('Me', 'Moi', 'أنا');
