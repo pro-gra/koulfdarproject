@@ -22,7 +22,7 @@ service cloud.firestore {
           || (request.resource.data.activeRole == 'cook'
             && get(/databases/$(database)/documents/cookApplications/$(userId)).data.status == 'approved'))
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'photoUrl', 'phoneNumber', 'defaultAddress', 'locale', 'activeRole', 'updatedAt']);
+          .hasOnly(['displayName', 'photoUrl', 'phoneNumber', 'defaultAddress', 'radiusKm', 'locale', 'activeRole', 'updatedAt']);
       allow delete: if false;
     }
 
@@ -41,7 +41,13 @@ service cloud.firestore {
     }
 
     match /dishes/{dishId} {
-      allow read: if resource.data.status == 'available';
+      allow read: if resource.data.status == 'available'
+        && get(/databases/$(database)/documents/cooks/$(resource.data.cookId)).data.isPublished == true;
+      allow write: if false;
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if resource.data.isPublic == true;
       allow write: if false;
     }
 
