@@ -77,14 +77,7 @@ class FirebaseUserRepository {
   }) async {
     final ref = _firestore.collection('cookApplications').doc(user.uid);
     final existing = await ref.get();
-    if (existing.exists) {
-      final status = existing.data()?['status'];
-      if (status == 'pending' || status == 'approved') {
-        throw StateError('A cook application is already on file.');
-      }
-      throw StateError('An application already exists. Please contact support.');
-    }
-    await ref.set(<String, dynamic>{
+    final applicationData = <String, dynamic>{
       'userId': user.uid,
       'phoneNumber': user.phoneNumber,
       'name': name.trim(),
@@ -92,9 +85,18 @@ class FirebaseUserRepository {
       'bio': bio.trim(),
       'cuisine': cuisine.trim(),
       'status': 'pending',
-      'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
-    });
+    };
+    if (existing.exists) {
+      final status = existing.data()?['status'];
+      if (status != 'rejected') {
+        throw StateError('A cook application is already on file.');
+      }
+      await ref.update(applicationData);
+    } else {
+      applicationData['createdAt'] = FieldValue.serverTimestamp();
+      await ref.set(applicationData);
+    }
     await _users.doc(user.uid).set(<String, dynamic>{
       'displayName': name.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
