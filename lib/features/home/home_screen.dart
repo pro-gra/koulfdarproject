@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_config.dart';
@@ -21,6 +22,38 @@ import '../../data/providers/studio_providers.dart';
 String tr(BuildContext c,String en,String fr,String ar){switch(Localizations.localeOf(c).languageCode){case 'fr':return fr;case 'ar':return ar;default:return en;}}
 String cat(BuildContext c,DishCategory v){switch(v){case DishCategory.couscous:return tr(c,'Couscous','Couscous','كسكس');case DishCategory.tajine:return tr(c,'Tajine','Tajine','طاجين');case DishCategory.soups:return tr(c,'Soups','Soupes','شوربات');case DishCategory.pastries:return tr(c,'Pastries','Pâtisseries','معجنات');case DishCategory.sweets:return tr(c,'Sweets','Douceurs','حلويات');case DishCategory.drinks:return tr(c,'Drinks','Boissons','مشروبات');case DishCategory.ready:return tr(c,'Ready to eat','Prêt à manger','جاهز للأكل');}}
 IconData catIcon(DishCategory v){switch(v){case DishCategory.couscous:return Icons.rice_bowl_rounded;case DishCategory.tajine:return Icons.soup_kitchen_rounded;case DishCategory.soups:return Icons.ramen_dining_rounded;case DishCategory.pastries:return Icons.bakery_dining_rounded;case DishCategory.sweets:return Icons.cake_rounded;case DishCategory.drinks:return Icons.local_cafe_rounded;case DishCategory.ready:return Icons.takeout_dining_rounded;}}
+
+
+class EntryGate extends ConsumerStatefulWidget{
+ const EntryGate({super.key});
+ @override ConsumerState<EntryGate> createState()=>_EntryGateState();
+}
+class _EntryGateState extends ConsumerState<EntryGate>{
+ bool splash=true;int page=0;final PageController pages=PageController();
+ @override void initState(){super.initState();Timer(const Duration(milliseconds:1100),(){if(mounted)setState(()=>splash=false);});}
+ @override void dispose(){pages.dispose();super.dispose();}
+ void finish(){ref.read(onboardingSeenProvider.notifier).set(true);}
+ @override Widget build(BuildContext context){
+  if(splash)return Scaffold(body:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:76,height:76,decoration:BoxDecoration(color:context.tileBlue,borderRadius:BorderRadius.circular(25)),child:const Icon(Icons.restaurant_menu_rounded,color:Colors.white,size:38)),const SizedBox(height:16),Text('koulfdar',style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w900,color:context.tileBlue)),Text(tr(context,'Homemade food, made with heart.','La cuisine maison, avec le cœur.','ماكلة الدار بالمحبة.'),style:TextStyle(color:context.mutedColor))])));
+  if(ref.watch(onboardingSeenProvider))return const HomeScreen();
+  final titles=[tr(context,'Discover the cooks next door','Découvrez les cuisinières du quartier','تعرف على طباخات الحومة'),tr(context,'Order something made with love','Commandez un plat préparé avec amour','طلب ماكلة موجدة بالمحبة'),tr(context,'Your kitchen can become a business','Votre cuisine peut devenir une activité','مطبخك يقدر يولي مشروع')];
+  final subtitles=[tr(context,'Real home cooking, from neighbors who care about every ingredient.','Une vraie cuisine familiale, préparée par vos voisins.','ماكلة الدار من عند الجيران وبمكونات مختارة.'),tr(context,'Browse the menu, choose pickup or delivery, and send a simple request.','Parcourez le menu, choisissez le retrait ou la livraison.','قلب فالقائمة واختار الاستلام ولا التوصيل.'),tr(context,'Share your recipes with the neighborhood and earn from your talent.','Partagez vos recettes et valorisez votre talent.','شارك وصفاتك مع الحومة وربح من الموهبة ديالك.')];
+  final icons=[Icons.home_work_rounded,Icons.ramen_dining_rounded,Icons.soup_kitchen_rounded];
+  return Scaffold(body:SafeArea(child:Column(children:[
+   Padding(padding:const EdgeInsets.fromLTRB(20,12,20,0),child:Row(children:[Text('koulfdar',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,color:context.tileBlue)),const Spacer(),PopupMenuButton<String>(initialValue:Localizations.localeOf(context).languageCode,onSelected:(v)=>ref.read(localeProvider.notifier).setLocale(Locale(v)),itemBuilder:(_)=>const [PopupMenuItem(value:'ar',child:Text('العربية')),PopupMenuItem(value:'fr',child:Text('Français')),PopupMenuItem(value:'en',child:Text('English'))],child:Row(children:[const Icon(Icons.language_rounded),const SizedBox(width:5),Text(Localizations.localeOf(context).languageCode.toUpperCase())]))])),
+   Expanded(child:PageView.builder(controller:pages,onPageChanged:(v)=>setState(()=>page=v),itemCount:3,itemBuilder:(context,i)=>Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+    Container(width:220,height:220,decoration:BoxDecoration(color:context.softFill,shape:BoxShape.circle),child:Stack(alignment:Alignment.center,children:[Icon(Icons.auto_awesome_rounded,size:180,color:context.borderColor.withValues(alpha:.45)),Container(width:132,height:132,decoration:BoxDecoration(color:context.tileBlue,borderRadius:BorderRadius.circular(42)),child:Icon(icons[i],size:65,color:Colors.white))])),
+    const SizedBox(height:38),Text(titles[i],textAlign:TextAlign.center,style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:12),Text(subtitles[i],textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodyLarge?.copyWith(color:context.mutedColor,height:1.5)),
+   ])))),
+   Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(3,(i)=>AnimatedContainer(duration:const Duration(milliseconds:180),margin:const EdgeInsets.all(4),width:i==page?24:7,height:7,decoration:BoxDecoration(color:i==page?context.tileBlue:context.borderColor,borderRadius:BorderRadius.circular(8))))),
+   Padding(padding:const EdgeInsets.fromLTRB(22,20,22,28),child:Column(children:[
+    SizedBox(width:double.infinity,child:ElevatedButton(onPressed:(){if(page<2){pages.nextPage(duration:const Duration(milliseconds:250),curve:Curves.easeOut);}else{finish();}},child:Text(page<2?tr(context,'Continue','Continuer','متابعة'):tr(context,'Explore Koulfdar','Découvrir Koulfdar','اكتشف Koulfdar')))),
+    const SizedBox(height:8),TextButton(onPressed:finish,child:Text(tr(context,'Continue as guest','Continuer en invité','كمل كضيف'))),
+    TextButton(onPressed:()=>signIn(context,ref),child:Text(tr(context,'I already have an account','J’ai déjà un compte','عندي حساب')),
+   ])),
+  ])));
+ }
+}
 
 class HomeScreen extends ConsumerStatefulWidget{const HomeScreen({super.key});@override ConsumerState<HomeScreen> createState()=>_HomeScreenState();}
 class _HomeScreenState extends ConsumerState<HomeScreen>{
