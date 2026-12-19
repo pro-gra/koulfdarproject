@@ -50,7 +50,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         pageBuilder: (context, state) =>
             _page(state, LoginScreen(
               modal: state.extra == true,
-              nextRoute: state.uri.queryParameters['next'],
+              nextRoute: state.uri.queryParameters['next'] == '/cook/apply' ? '/cook/apply' : null,
             )),
       ),
       GoRoute(
