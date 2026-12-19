@@ -17,6 +17,7 @@ import '../../core/widgets/overlays.dart';
 import '../../core/widgets/shapes/arch.dart';
 import '../../core/widgets/shapes/zellige.dart';
 import '../../data/providers/session_providers.dart';
+import '../../data/providers/orders_providers.dart';
 import '../../data/repositories/firebase_user_repository.dart';
 
 enum _LoginStep { phone, otp }
@@ -157,6 +158,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       profile: profile,
       application: application,
     );
+    ref.invalidate(ordersProvider);
     setState(() => _busy = false);
     if (widget.modal) { context.pop(true); } else { context.go('/b/home'); }
   }
