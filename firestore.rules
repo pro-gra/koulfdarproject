@@ -41,9 +41,19 @@ service cloud.firestore {
     }
 
     match /dishes/{dishId} {
-      allow read: if resource.data.status == 'available'
-        && get(/databases/$(database)/documents/cooks/$(resource.data.cookId)).data.isPublished == true;
-      allow write: if false;
+      allow read: if (resource.data.status == 'available'
+          && get(/databases/$(database)/documents/cooks/$(resource.data.cookId)).data.isPublished == true)
+        || (signedIn() && resource.data.cookId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.cookId == request.auth.uid
+        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isApproved == true;
+      allow update: if signedIn()
+        && resource.data.cookId == request.auth.uid
+        && request.resource.data.cookId == request.auth.uid
+        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isApproved == true;
+      allow delete: if signedIn()
+        && resource.data.cookId == request.auth.uid
+        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isApproved == true;
     }
 
     match /reviews/{reviewId} {
@@ -85,6 +95,10 @@ service cloud.firestore {
     }
 
     match /users/{userId}/addresses/{addressId} {
+      allow read, write: if owns(userId);
+    }
+
+    match /users/{userId}/favoriteCooks/{cookId} {
       allow read, write: if owns(userId);
     }
   }
