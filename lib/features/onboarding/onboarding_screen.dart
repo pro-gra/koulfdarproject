@@ -201,8 +201,8 @@ class _LanguageChips extends ConsumerWidget {
     final String? current = ref.watch(localeProvider)?.languageCode;
     const List<(String, String)> languages = <(String, String)>[
       ('ar', 'العربية'),
-      ('fr', 'Français'),
       ('en', 'English'),
+      ('fr', 'Français'),
     ];
     return Wrap(
       alignment: WrapAlignment.center,
