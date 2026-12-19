@@ -20,13 +20,16 @@ class SessionController extends Notifier<Session> {
     required User user,
     Map<String, dynamic>? profile,
     Map<String, dynamic>? application,
+    Map<String, dynamic>? cookProfile,
   }) {
-    final cookStatusValue = application?['status'] ?? profile?['cookStatus'] ?? 'none';
-    final cookStatus = switch (cookStatusValue) {
-      'pending' => CookStatus.pending,
-      'approved' => CookStatus.approved,
-      _ => CookStatus.none,
-    };
+    final applicationStatus = application?['status'] ?? profile?['cookStatus'] ?? 'none';
+    final isPublishedCook = cookProfile?['isApproved'] == true &&
+        cookProfile?['isPublished'] == true;
+    final cookStatus = applicationStatus == 'approved'
+        ? (isPublishedCook ? CookStatus.approved : CookStatus.pending)
+        : applicationStatus == 'pending'
+            ? CookStatus.pending
+            : CookStatus.none;
     final role = profile?['activeRole'] == 'cook' && cookStatus == CookStatus.approved
         ? AppRole.cook
         : AppRole.buyer;
