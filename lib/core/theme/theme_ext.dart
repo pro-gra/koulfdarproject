@@ -28,7 +28,7 @@ extension ThemeContextX on BuildContext {
   /// Primary used for text-sized elements (prices, links).
   Color get inkPrimary => isDark ? AppColors.darkPrimary : AppColors.primaryInk;
 
-  /// Zellige blue (ornament, tiles).
+  /// Saffron ornament accent. Kept under the legacy getter name for compatibility.
   Color get tileBlue => isDark ? AppColors.darkMajorelle : AppColors.majorelle;
 
   /// Saffron accent.
@@ -42,9 +42,9 @@ extension ThemeContextX on BuildContext {
   Color get orangeTint =>
       isDark ? const Color(0xFF3A2A22) : AppColors.orangeTint;
 
-  /// Soft blue tint.
+  /// Soft saffron tint, used for category tiles and accepted-order states.
   Color get blueTint =>
-      isDark ? const Color(0xFF232A52) : AppColors.majorelleSoft;
+      isDark ? const Color(0xFF59402A) : AppColors.majorelleSoft;
 
   /// Soft green tint.
   Color get greenTint =>
