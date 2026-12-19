@@ -1,64 +1,141 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../mock/mock_data.dart';
+import '../../core/utils/localized_text.dart';
 import '../models/dish.dart';
 import '../models/earnings.dart';
 
-/// The signed-in cook's own dishes.
 final NotifierProvider<StudioDishesController, List<Dish>> studioDishesProvider =
-    NotifierProvider<StudioDishesController, List<Dish>>(
-  StudioDishesController.new,
-);
+    NotifierProvider<StudioDishesController, List<Dish>>(StudioDishesController.new);
 
 class StudioDishesController extends Notifier<List<Dish>> {
-  int _seq = 10;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  CollectionReference<Map<String, dynamic>> get _dishes =>
+      FirebaseFirestore.instance.collection('dishes');
 
   @override
-  List<Dish> build() => buildMockStudioDishes();
+  List<Dish> build() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      _subscription = _dishes.where('cookId', isEqualTo: uid).snapshots().listen((snapshot) {
+        state = snapshot.docs.map(_fromDoc).toList();
+      });
+    }
+    ref.onDispose(() => _subscription?.cancel());
+    return <Dish>[];
+  }
 
   Dish? byId(String id) {
-    for (final Dish d in state) {
-      if (d.id == id) {
-        return d;
-      }
+    for (final dish in state) {
+      if (dish.id == id) return dish;
     }
     return null;
   }
 
-  String newId() {
-    _seq++;
-    return 'm$_seq';
+  String newId() => _dishes.doc().id;
+
+  Future<void> upsert(Dish dish) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) throw StateError('Sign in is required to manage dishes.');
+    if (dish.cookId != uid) throw StateError('You can only manage your own dishes.');
+    await _dishes.doc(dish.id).set(_toMap(dish), SetOptions(merge: true));
   }
 
-  void upsert(Dish dish) {
-    final int i = state.indexWhere((Dish d) => d.id == dish.id);
-    if (i < 0) {
-      state = <Dish>[dish, ...state];
-    } else {
-      state = <Dish>[...state]..[i] = dish;
-    }
+  Future<void> setActive(String id, bool active) async {
+    await _dishes.doc(id).update({
+      'isActive': active,
+      'status': active ? 'available' : 'paused',
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
   }
 
-  void setActive(String id, bool active) {
-    state = <Dish>[
-      for (final Dish d in state)
-        if (d.id == id) d.copyWith(isActive: active) else d,
-    ];
+  Future<void> remove(String id) async {
+    await _dishes.doc(id).delete();
   }
 
-  void remove(String id) {
-    state = state.where((Dish d) => d.id != id).toList();
+  Map<String, dynamic> _toMap(Dish dish) => {
+    'cookId': dish.cookId,
+    'title': _localizedMap(dish.title),
+    'description': _localizedMap(dish.description),
+    'ingredients': _localizedMap(dish.ingredients),
+    'photos': dish.photos,
+    'price': dish.price,
+    'portions': dish.portions,
+    'category': dish.category.name,
+    'tags': dish.tags.map((tag) => tag.name).toList(),
+    'availableToday': dish.availableToday,
+    'quantityLeft': dish.quantityLeft,
+    'prepMinutes': dish.prepMinutes,
+    'ratingAvg': dish.ratingAvg,
+    'ratingCount': dish.ratingCount,
+    'isActive': dish.isActive,
+    'isNew': dish.isNew,
+    'mode': dish.mode.name,
+    'days': dish.days.toList(),
+    'status': dish.isActive ? 'available' : 'paused',
+    'updatedAt': FieldValue.serverTimestamp(),
+    'createdAt': FieldValue.serverTimestamp(),
+  };
+
+  Dish _fromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    return Dish(
+      id: doc.id,
+      cookId: data['cookId'] as String? ?? '',
+      title: _localized(data['title']),
+      description: _localized(data['description']),
+      ingredients: _localized(data['ingredients']),
+      photos: (data['photos'] as List? ?? []).whereType<String>().toList(),
+      price: (data['price'] as num?)?.round() ?? 0,
+      portions: (data['portions'] as num?)?.round() ?? 1,
+      category: _enumValue(DishCategory.values, data['category'], DishCategory.ready),
+      tags: _enumSet(DietaryTag.values, data['tags']),
+      availableToday: data['availableToday'] != false,
+      quantityLeft: (data['quantityLeft'] as num?)?.round() ?? 0,
+      prepMinutes: (data['prepMinutes'] as num?)?.round() ?? 45,
+      ratingAvg: (data['ratingAvg'] as num?)?.toDouble() ?? 0,
+      ratingCount: (data['ratingCount'] as num?)?.round() ?? 0,
+      isActive: data['isActive'] == true && data['status'] == 'available',
+      isNew: data['isNew'] == true,
+      mode: _enumValue(AvailabilityMode.values, data['mode'], AvailabilityMode.daily),
+      days: (data['days'] as List? ?? []).whereType<num>().map((v) => v.toInt()).toSet(),
+    );
   }
 }
 
-/// "I'm not cooking today" switch.
+Map<String, String> _localizedMap(LocalizedText value) => {
+  'en': value.en, 'fr': value.fr, 'ar': value.ar,
+};
+LocalizedText _localized(dynamic value) {
+  if (value is Map) {
+    return LocalizedText(
+      value['en'] as String? ?? '',
+      value['fr'] as String? ?? '',
+      value['ar'] as String? ?? '',
+    );
+  }
+  return LocalizedText.same(value as String? ?? '');
+}
+T _enumValue<T extends Enum>(List<T> values, dynamic raw, T fallback) {
+  for (final value in values) {
+    if (value.name == raw) return value;
+  }
+  return fallback;
+}
+Set<T> _enumSet<T extends Enum>(List<T> values, dynamic raw) {
+  if (raw is! Iterable) return <T>{};
+  return values.where((value) => raw.contains(value.name)).toSet();
+}
+
 final NotifierProvider<FlagControllerPaused, bool> cookPausedProvider =
     NotifierProvider<FlagControllerPaused, bool>(FlagControllerPaused.new);
 
 class FlagControllerPaused extends Notifier<bool> {
   @override
   bool build() => false;
-
   void set(bool value) => state = value;
 }
 
@@ -71,10 +148,12 @@ final NotifierProvider<EarningsRangeController, EarningsRange>
 class EarningsRangeController extends Notifier<EarningsRange> {
   @override
   EarningsRange build() => EarningsRange.week;
-
   void set(EarningsRange range) => state = range;
 }
 
 final Provider<EarningsSummary> earningsProvider = Provider<EarningsSummary>(
-  (Ref ref) => buildMockEarnings(ref.watch(earningsRangeProvider)),
+  (Ref ref) => EarningsSummary(
+    range: ref.watch(earningsRangeProvider),
+    points: const <EarningsPoint>[],
+  ),
 );
