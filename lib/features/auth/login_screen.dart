@@ -154,7 +154,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await repository.ensureProfile(user);
     final profile = await repository.getProfile(user.uid);
     final application = await repository.getCookApplication(user.uid);
-        final cookProfile = await repository.getCookProfile(user.uid);
+    final cookProfile = await repository.getCookProfile(user.uid);
     if (!mounted) return;
     ref.read(sessionProvider.notifier).restoreProfile(
       user: user,
