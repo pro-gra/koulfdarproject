@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
@@ -418,7 +419,7 @@ class ProfilePage extends ConsumerWidget {
           if (!session.signedIn) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).pushNamed('/login'),
+              onPressed: () => context.go('/login'),
               icon: const Icon(Icons.person_add_alt_1_rounded),
               label: Text(tr(context, 'Create your account', 'Créer votre compte', 'صايب حسابك')),
             ),
@@ -630,49 +631,77 @@ class StudioDishesPage extends ConsumerWidget {
 
 class EarningsPage extends ConsumerWidget {
   const EarningsPage();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final orders = ref.watch(cookOrdersProvider).where((order) => order.status == OrderStatus.completed);
-    final total = orders.fold<int>(0, (sum, order) => sum + order.total);
-    const bars = <int>[12, 20, 15, 27, 18, 32, 24];
+    final completed = ref.watch(cookOrdersProvider)
+        .where((order) => order.status == OrderStatus.completed)
+        .toList();
+    final total = completed.fold<int>(0, (sum, order) => sum + order.total);
+    final today = DateTime.now();
+    final todayOnly = DateTime(today.year, today.month, today.day);
+    final monday = todayOnly.subtract(Duration(days: todayOnly.weekday - 1));
+    final daily = List<int>.filled(7, 0);
+    for (final order in completed) {
+      final date = DateTime(order.createdAt.year, order.createdAt.month, order.createdAt.day);
+      final index = date.difference(monday).inDays;
+      if (index >= 0 && index < 7) daily[index] += order.total;
+    }
+    final maxDaily = daily.fold<int>(0, (a, b) => a > b ? a : b);
+
     return PageFrame(
       title: tr(context, 'Earnings', 'Revenus', 'الأرباح'),
-      child: ListView(
-        padding: const EdgeInsets.all(18),
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(color: context.tileBlue, borderRadius: BorderRadius.circular(22)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-              Text(tr(context, 'Completed sales', 'Ventes terminées', 'المبيعات المكتملة'), style: const TextStyle(color: Colors.white70)),
-              Text(total.toString() + ' MAD', style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900)),
-              Text(orders.length.toString() + ' orders', style: const TextStyle(color: Colors.white70)),
-            ]),
-          ),
-          const SizedBox(height: 24),
-          Text(tr(context, 'This week', 'Cette semaine', 'هاد السيمانة'), style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 160,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List<Widget>.generate(7, (index) => Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
+      child: completed.isEmpty
+          ? EmptyView(
+              title: tr(context, 'Your first sale is ahead', 'Votre première vente arrive', 'أول بيعة ديالك قريبة'),
+              subtitle: tr(context, 'Completed orders and real sales will appear here.', 'Les commandes terminées et les ventes réelles apparaîtront ici.', 'الطلبات المكتملة والمبيعات الحقيقية غادي يبانوا هنا.'),
+              icon: Icons.payments_outlined,
+            )
+          : ListView(
+              padding: const EdgeInsets.all(18),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(color: context.tileBlue, borderRadius: BorderRadius.circular(22)),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      Container(height: bars[index] * 4.0, decoration: BoxDecoration(color: index == 5 ? context.tileBlue : context.saffron, borderRadius: BorderRadius.circular(7))),
-                      const SizedBox(height: 8),
-                      Text(<String>['M', 'T', 'W', 'T', 'F', 'S', 'S'][index], style: TextStyle(color: context.mutedColor)),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr(context, 'Completed sales', 'Ventes terminées', 'المبيعات المكتملة'), style: const TextStyle(color: Colors.white70)),
+                      Text('$total MAD', style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900)),
+                      Text('${completed.length} orders', style: const TextStyle(color: Colors.white70)),
                     ],
                   ),
                 ),
-              )),
+                const SizedBox(height: 24),
+                Text(tr(context, 'This week', 'Cette semaine', 'هاد السيمانة'), style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 160,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List<Widget>.generate(7, (index) => Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Container(
+                              height: maxDaily == 0 ? 2 : (daily[index] / maxDaily * 112).clamp(2, 112).toDouble(),
+                              decoration: BoxDecoration(
+                                color: daily[index] == maxDaily && maxDaily > 0 ? context.tileBlue : context.saffron,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(['M', 'T', 'W', 'T', 'F', 'S', 'S'][index], style: TextStyle(color: context.mutedColor)),
+                          ],
+                        ),
+                      ),
+                    )),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -725,12 +754,107 @@ class RetryView extends StatelessWidget{const RetryView({required this.onRetry})
 void signIn(BuildContext context,WidgetRef ref) => context.go('/login');
 void languageSheet(BuildContext context,WidgetRef ref)=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(s)=>Column(mainAxisSize:MainAxisSize.min,children:[for(final l in const [('العربية','ar'),('English','en'),('Français','fr')])ListTile(title:Text(l.$1),onTap:(){ref.read(localeProvider.notifier).setLocale(Locale(l.$2));Navigator.pop(s);})]));
 void themeSheet(BuildContext context,WidgetRef ref)=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(s)=>Column(mainAxisSize:MainAxisSize.min,children:[for(final m in ThemeMode.values)ListTile(title:Text(m.name),onTap:(){ref.read(themeModeProvider.notifier).setThemeMode(m);Navigator.pop(s);})]));
-void cookApplication(BuildContext context,WidgetRef ref){final name=TextEditingController(text:'Salma');final area=TextEditingController(text:'Maarif, Casablanca');showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(tr(context,'Become a cook','Devenir cuisinière','ولي طباخة')),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:InputDecoration(labelText:tr(context,'Your name','Votre nom','الاسم'))),TextField(controller:area,decoration:InputDecoration(labelText:tr(context,'Neighborhood','Quartier','الحي')))]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Cancel','Annuler','إلغاء'))),ElevatedButton(onPressed:(){ref.read(sessionProvider.notifier).submitCookApplication(name:name.text,neighborhood:area.text);Navigator.pop(d);},child:Text(tr(context,'Submit','Envoyer','صيفط')))]));}
 void showInfo(BuildContext context,String title,String body)=>showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(title),content:Text(body),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const Text('OK'))]));
 void rateDialog(BuildContext context,WidgetRef ref,String id){int stars=5;showDialog<void>(context:context,builder:(d)=>StatefulBuilder(builder:(c,set)=>AlertDialog(title:Text(tr(c,'How was the food?','Comment était le repas ?','كيف جاتك الماكلة؟')),content:Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>IconButton(onPressed:()=>set(()=>stars=i+1),icon:Icon(i<stars?Icons.star:Icons.star_border,color:const Color(0xFFF2A900))))),actions:[ElevatedButton(onPressed:(){ref.read(ordersProvider.notifier).rate(id,stars);Navigator.pop(d);},child:Text(tr(c,'Send rating','Envoyer','صيفط')))])));}
 void showFilters(BuildContext context,WidgetRef ref){final old=ref.read(searchFiltersProvider);int price=old.maxPrice;double rating=old.minRating;bool today=old.availableToday;showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,builder:(s)=>StatefulBuilder(builder:(c,set)=>Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(c,'Refine your search','Affiner la recherche','صفي البحث'),style:Theme.of(c).textTheme.titleLarge),Text(tr(c,'Maximum price','Prix maximum','أقصى ثمن')+' · '+price.toString()+' MAD'),Slider(value:price.toDouble(),min:20,max:120,divisions:20,onChanged:(v)=>set(()=>price=v.round())),Text(tr(c,'Minimum rating','Note minimale','أقل تقييم')),Slider(value:rating,min:0,max:5,divisions:5,onChanged:(v)=>set(()=>rating=v)),SwitchListTile(value:today,title:Text(tr(c,'Available today','Disponible aujourd’hui','متوفر اليوم')),onChanged:(v)=>set(()=>today=v)),Row(children:[Expanded(child:OutlinedButton(onPressed:(){ref.read(searchFiltersProvider.notifier).reset();Navigator.pop(s);},child:Text(tr(c,'Reset','Réinitialiser','إعادة')))),const SizedBox(width:10),Expanded(child:ElevatedButton(onPressed:(){ref.read(searchFiltersProvider.notifier).set(old.copyWith(maxPrice:price,minRating:rating,availableToday:today));Navigator.pop(s);},child:Text(tr(c,'Apply','Appliquer','طبق'))))])]))));}
-void dishEditor(BuildContext context,WidgetRef ref,{Dish? existing}){final title=TextEditingController(text:existing?.title.en??'');final desc=TextEditingController(text:existing?.description.en??'');final price=TextEditingController(text:(existing?.price??35).toString());showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,builder:(s)=>Padding(padding:EdgeInsets.fromLTRB(20,12,20,MediaQuery.viewInsetsOf(context).bottom+24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(existing==null?tr(context,'Add a dish','Ajouter un plat','زيد طبق'):tr(context,'Edit dish','Modifier le plat','بدل الطبق'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),TextField(controller:title,decoration:InputDecoration(labelText:tr(context,'Dish name','Nom du plat','اسم الطبق'))),const SizedBox(height:9),TextField(controller:desc,decoration:InputDecoration(labelText:tr(context,'Description','Description','الوصف'))),const SizedBox(height:9),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Price (MAD)')),const SizedBox(height:14),SizedBox(width:double.infinity,child:ElevatedButton(onPressed:(){final old=existing;ref.read(studioDishesProvider.notifier).upsert(Dish(id:old?.id??ref.read(studioDishesProvider.notifier).newId(),cookId:'cook_me',title:LocalizedText(title.text,title.text,title.text),description:LocalizedText(desc.text,desc.text,desc.text),ingredients:old?.ingredients??const LocalizedText.same('Homemade ingredients'),photos:old?.photos??const [],price:int.tryParse(price.text)??35,portions:old?.portions??2,category:old?.category??DishCategory.ready,prepMinutes:old?.prepMinutes??35,ratingAvg:old?.ratingAvg??5,isNew:old==null));Navigator.pop(s);},child:Text(tr(context,'Save dish','Enregistrer','حفظ الطبق'))))])));}
+void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) {
+    context.go('/login');
+    return;
+  }
+  final title = TextEditingController(text: existing?.title.en ?? '');
+  final desc = TextEditingController(text: existing?.description.en ?? '');
+  final price = TextEditingController(text: existing?.price.toString() ?? '');
+  final photo = TextEditingController(text: existing?.cover ?? '');
+  var category = existing?.category ?? DishCategory.ready;
 
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (context, setSheet) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                existing == null ? tr(context, 'Add a dish', 'Ajouter un plat', 'زيد طبق') : tr(context, 'Edit dish', 'Modifier le plat', 'بدل الطبق'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr(context, 'Dish name', 'Nom du plat', 'اسم الطبق'))),
+              const SizedBox(height: 9),
+              TextField(controller: desc, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: tr(context, 'Description', 'Description', 'الوصف'))),
+              const SizedBox(height: 9),
+              TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (MAD)')),
+              const SizedBox(height: 9),
+              TextField(controller: photo, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Food photo URL (optional)')),
+              const SizedBox(height: 9),
+              DropdownButtonFormField<DishCategory>(
+                value: category,
+                decoration: InputDecoration(labelText: tr(context, 'Category', 'Catégorie', 'الصنف')),
+                items: DishCategory.values.map((value) => DropdownMenuItem(
+                  value: value,
+                  child: Text(cat(context, value)),
+                )).toList(),
+                onChanged: (value) { if (value != null) setSheet(() => category = value); },
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final amount = int.tryParse(price.text.trim());
+                    if (title.text.trim().isEmpty || amount == null || amount <= 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(tr(context, 'Enter a dish name and a valid price.', 'Saisissez un nom et un prix valide.', 'دخل اسم الطبق وثمن صحيح.')),
+                      );
+                      return;
+                    }
+                    final dish = Dish(
+                      id: existing?.id ?? ref.read(studioDishesProvider.notifier).newId(),
+                      cookId: user.uid,
+                      title: LocalizedText(title.text.trim(), title.text.trim(), title.text.trim()),
+                      description: LocalizedText(desc.text.trim(), desc.text.trim(), desc.text.trim()),
+                      ingredients: existing?.ingredients ?? const LocalizedText.same(''),
+                      photos: photo.text.trim().isEmpty ? (existing?.photos ?? const <String>[]) : <String>[photo.text.trim()],
+                      price: amount,
+                      portions: existing?.portions ?? 1,
+                      category: category,
+                      tags: existing?.tags ?? const <DietaryTag>{},
+                      availableToday: existing?.availableToday ?? true,
+                      quantityLeft: existing?.quantityLeft ?? 10,
+                      prepMinutes: existing?.prepMinutes ?? 45,
+                      ratingAvg: existing?.ratingAvg ?? 0,
+                      ratingCount: existing?.ratingCount ?? 0,
+                      isActive: existing?.isActive ?? true,
+                      isNew: existing == null,
+                      mode: existing?.mode ?? AvailabilityMode.daily,
+                      days: existing?.days ?? const <int>{1, 2, 3, 4, 5, 6, 7},
+                    );
+                    try {
+                      await ref.read(studioDishesProvider.notifier).upsert(dish);
+                      if (sheet.mounted) Navigator.pop(sheet);
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))),
+                      );
+                    }
+                  },
+                  child: Text(tr(context, 'Save dish', 'Enregistrer', 'حفظ الطبق')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 
 
