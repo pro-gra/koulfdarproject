@@ -46,6 +46,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         final repository = FirebaseUserRepository();
         final profile = await repository.getProfile(user.uid);
         final application = await repository.getCookApplication(user.uid);
+        final cookProfile = await repository.getCookProfile(user.uid);
         if (!mounted) return;
         ref.read(sessionProvider.notifier).restoreProfile(
           user: user,
