@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_motion.dart';
 import '../features/auth/login_screen.dart';
+import '../features/cook_application/cook_application_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/splash/splash_screen.dart';
@@ -48,6 +49,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/login',
         pageBuilder: (context, state) =>
             _page(state, LoginScreen(modal: state.extra == true)),
+      ),
+      GoRoute(
+        path: '/cook/apply',
+        pageBuilder: (context, state) => _page(state, const CookApplicationScreen()),
       ),
       GoRoute(
         path: '/b/home',
