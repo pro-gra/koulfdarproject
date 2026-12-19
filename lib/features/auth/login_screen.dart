@@ -21,7 +21,7 @@ import '../../data/repositories/firebase_user_repository.dart';
 
 enum _LoginStep { phone, otp }
 
-/// Phone number, then a 6-digit code (mock: any code is accepted).
+/// Phone number and Firebase SMS verification.
 ///
 /// With [modal] true the screen was pushed from another flow (for example
 /// the cart) and pops with `true` once signed in, `false` for guest.
@@ -147,9 +147,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _completeSignIn(User? user) async {
     if (user == null) throw StateError('Firebase did not return a user account.');
-    await FirebaseUserRepository().ensureProfile(user);
+    final repository = FirebaseUserRepository();
+    await repository.ensureProfile(user);
+    final profile = await repository.getProfile(user.uid);
+    final application = await repository.getCookApplication(user.uid);
     if (!mounted) return;
-    ref.read(sessionProvider.notifier).signIn(user.phoneNumber ?? ('+212' + _phone.text));
+    ref.read(sessionProvider.notifier).restoreProfile(
+      user: user,
+      profile: profile,
+      application: application,
+    );
     setState(() => _busy = false);
     if (widget.modal) { context.pop(true); } else { context.go('/b/home'); }
   }
