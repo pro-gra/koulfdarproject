@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +40,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _invalid = false;
   bool _busy = false;
   String _code = '';
+  String? _verificationId;
+  ConfirmationResult? _webConfirmation;
   int _seconds = 0;
   Timer? _timer;
 
@@ -76,16 +82,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _invalid = false;
       _busy = true;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted) {
-      return;
+    try {
+      final String phoneNumber = '+212' + _phone.text;
+      if (kIsWeb) {
+        _webConfirmation = await FirebaseAuth.instance.signInWithPhoneNumber(phoneNumber);
+        if (!mounted) return;
+        setState(() { _busy = false; _step = _LoginStep.otp; _code = ''; });
+        _startCountdown();
+      } else {
+        await FirebaseAuth.instance.verifyPhoneNumber(
+          phoneNumber: phoneNumber,
+          timeout: const Duration(seconds: 60),
+          verificationCompleted: (PhoneAuthCredential credential) async {
+            try {
+              final result = await FirebaseAuth.instance.signInWithCredential(credential);
+              await _completeSignIn(result.user);
+            } catch (error) { if (mounted) _showAuthError(error); }
+          },
+          verificationFailed: (FirebaseAuthException error) {
+            if (!mounted) return;
+            setState(() => _busy = false);
+            _showAuthError(error);
+          },
+          codeSent: (String verificationId, int? resendToken) {
+            if (!mounted) return;
+            setState(() { _verificationId = verificationId; _busy = false; _step = _LoginStep.otp; _code = ''; });
+            _startCountdown();
+          },
+          codeAutoRetrievalTimeout: (String verificationId) { _verificationId = verificationId; },
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _showAuthError(error);
     }
-    setState(() {
-      _busy = false;
-      _step = _LoginStep.otp;
-      _code = '';
-    });
-    _startCountdown();
   }
 
   Future<void> _verify() async {
@@ -93,18 +124,52 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
     setState(() => _busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    if (!mounted) {
-      return;
-    }
-    ref.read(sessionProvider.notifier).signIn('+212${_phone.text}');
-    if (widget.modal) {
-      context.pop(true);
-    } else {
-      context.go('/b/home');
+    try {
+      final UserCredential result;
+      if (kIsWeb) {
+        final confirmation = _webConfirmation;
+        if (confirmation == null) throw StateError('Please request a new verification code.');
+        result = await confirmation.confirm(_code);
+      } else {
+        final verificationId = _verificationId;
+        if (verificationId == null) throw StateError('Please request a new verification code.');
+        result = await FirebaseAuth.instance.signInWithCredential(
+          PhoneAuthProvider.credential(verificationId: verificationId, smsCode: _code),
+        );
+      }
+      await _completeSignIn(result.user);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _showAuthError(error);
     }
   }
 
+  Future<void> _completeSignIn(User? user) async {
+    if (user == null) throw StateError('Firebase did not return a user account.');
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
+      <String, dynamic>{
+        'uid': user.uid,
+        'phoneNumber': user.phoneNumber,
+        'displayName': user.displayName ?? '',
+        'photoUrl': user.photoURL,
+        'role': 'buyer',
+        'cookStatus': 'none',
+        'updatedAt': FieldValue.serverTimestamp(),
+        'createdAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+    if (!mounted) return;
+    ref.read(sessionProvider.notifier).signIn(user.phoneNumber ?? ('+212' + _phone.text));
+    setState(() => _busy = false);
+    if (widget.modal) { context.pop(true); } else { context.go('/b/home'); }
+  }
+
+  void _showAuthError(Object error) {
+    final String message = error is FirebaseAuthException ? (error.message ?? error.code) : error.toString();
+    showAppSnack(context, message, icon: Icons.error_outline_rounded);
+  }
   void _guest() {
     if (widget.modal) {
       context.pop(false);
@@ -113,10 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _resend() {
-    _startCountdown();
-    showAppSnack(context, context.l10n.authCodeSent, icon: Icons.sms_rounded);
-  }
+  void _resend() { _sendCode(); }
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +340,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                l10n.authDemoHint,
+                'Enter the SMS code sent to your phone.',
                 style: context.text.bodySmall?.copyWith(
                   color: context.mutedColor,
                 ),
