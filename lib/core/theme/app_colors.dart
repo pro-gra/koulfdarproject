@@ -8,7 +8,9 @@ abstract final class AppColors {
   // Slightly deeper tone for primary-coloured *text* (prices, links) on cream.
   static const Color primaryInk = Color(0xFF9F3F2D);
   static const Color accent = Color(0xFFEAA94E);
-  static const Color terracotta = Color(0xFFC8553D);\n  static const Color paprika = Color(0xFFE1B339);\n  static const Color mintGreen = Color(0xFF6DAD7A);
+  static const Color terracotta = Color(0xFFC8553D);
+  static const Color paprika = Color(0xFFE1B339);
+  static const Color mintGreen = Color(0xFF6DAD7A);
   static const Color success = Color(0xFF6DAD7A);
 
   // Moroccan blue, used for ornament, tiles and the seasonal banner.
