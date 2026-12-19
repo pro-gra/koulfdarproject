@@ -28,9 +28,10 @@ enum _LoginStep { phone, otp }
 /// With [modal] true the screen was pushed from another flow (for example
 /// the cart) and pops with `true` once signed in, `false` for guest.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.modal = false});
+  const LoginScreen({super.key, this.modal = false, this.nextRoute});
 
   final bool modal;
+  final String? nextRoute;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
