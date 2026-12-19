@@ -41,7 +41,11 @@ class StudioDishesController extends Notifier<List<Dish>> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) throw StateError('Sign in is required to manage dishes.');
     if (dish.cookId != uid) throw StateError('You can only manage your own dishes.');
-    await _dishes.doc(dish.id).set(_toMap(dish), SetOptions(merge: true));
+    final ref = _dishes.doc(dish.id);
+    final exists = await ref.get();
+    final data = _toMap(dish);
+    if (!exists.exists) data['createdAt'] = FieldValue.serverTimestamp();
+    await ref.set(data, SetOptions(merge: true));
   }
 
   Future<void> setActive(String id, bool active) async {
@@ -77,7 +81,6 @@ class StudioDishesController extends Notifier<List<Dish>> {
     'days': dish.days.toList(),
     'status': dish.isActive ? 'available' : 'paused',
     'updatedAt': FieldValue.serverTimestamp(),
-    'createdAt': FieldValue.serverTimestamp(),
   };
 
   Dish _fromDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
@@ -135,8 +138,25 @@ final NotifierProvider<FlagControllerPaused, bool> cookPausedProvider =
 
 class FlagControllerPaused extends Notifier<bool> {
   @override
-  bool build() => false;
-  void set(bool value) => state = value;
+  bool build() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      FirebaseFirestore.instance.collection('cooks').doc(uid).get().then((doc) {
+        if (doc.exists) state = doc.data()?['isPaused'] == true;
+      });
+    }
+    return false;
+  }
+
+  Future<void> set(bool value) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) throw StateError('Sign in is required.');
+    await FirebaseFirestore.instance.collection('cooks').doc(uid).update({
+      'isPaused': value,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    state = value;
+  }
 }
 
 final NotifierProvider<EarningsRangeController, EarningsRange>
