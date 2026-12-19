@@ -1,361 +1,378 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import '../../core/config/app_config.dart';
-import '../../core/localization/l10n_ext.dart';
+import '../../core/theme/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_radii.dart';
-import '../../core/theme/app_spacing.dart';
 import '../../core/theme/theme_ext.dart';
-import '../../core/utils/labels.dart';
+import '../../core/theme/theme_provider.dart';
 import '../../core/widgets/app_image.dart';
-import '../../core/widgets/appear.dart';
-import '../../core/widgets/buttons.dart';
-import '../../core/widgets/cards.dart';
-import '../../core/widgets/chips.dart';
-import '../../core/widgets/inputs.dart';
-import '../../core/widgets/overlays.dart';
-import '../../core/widgets/section_header.dart';
-import '../../core/widgets/shapes/arch.dart';
-import '../../core/widgets/shapes/zellige.dart';
-import '../../core/widgets/skeletons.dart';
-import '../../core/widgets/states.dart';
-import '../../data/mock/mock_images.dart';
+import '../../core/utils/localized_text.dart';
 import '../../data/models/cook.dart';
 import '../../data/models/dish.dart';
+import '../../data/models/order.dart';
+import '../../data/models/session.dart';
+import '../../data/providers/cart_providers.dart';
 import '../../data/providers/catalog_providers.dart';
 import '../../data/providers/favorites_providers.dart';
+import '../../data/providers/orders_providers.dart';
 import '../../data/providers/search_providers.dart';
 import '../../data/providers/session_providers.dart';
-import '../../data/repositories/catalog_repository.dart';
+import '../../data/providers/studio_providers.dart';
+import '../../data/providers/delivery_address_provider.dart';
 
-/// Buyer home: greeting, search, categories, seasonal banner and carousels.
-class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key});
+String tr(BuildContext c,String en,String fr,String ar){switch(Localizations.localeOf(c).languageCode){case 'fr':return fr;case 'ar':return ar;default:return en;}}
+String cat(BuildContext c,DishCategory v){switch(v){case DishCategory.couscous:return tr(c,'Couscous','Couscous','كسكس');case DishCategory.tajine:return tr(c,'Tajine','Tajine','طاجين');case DishCategory.soups:return tr(c,'Soups','Soupes','شوربات');case DishCategory.pastries:return tr(c,'Pastries','Pâtisseries','معجنات');case DishCategory.sweets:return tr(c,'Sweets','Douceurs','حلويات');case DishCategory.drinks:return tr(c,'Drinks','Boissons','مشروبات');case DishCategory.ready:return tr(c,'Ready to eat','Prêt à manger','جاهز للأكل');}}
+IconData catIcon(DishCategory v){switch(v){case DishCategory.couscous:return Icons.rice_bowl_rounded;case DishCategory.tajine:return Icons.soup_kitchen_rounded;case DishCategory.soups:return Icons.ramen_dining_rounded;case DishCategory.pastries:return Icons.bakery_dining_rounded;case DishCategory.sweets:return Icons.cake_rounded;case DishCategory.drinks:return Icons.local_cafe_rounded;case DishCategory.ready:return Icons.takeout_dining_rounded;}}
 
+
+class EntryGate extends ConsumerStatefulWidget {
+  const EntryGate({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<Catalog> catalog = ref.watch(catalogProvider);
-
+  ConsumerState<EntryGate> createState() => _EntryGateState();
+}
+class _EntryGateState extends ConsumerState<EntryGate> {
+  int page = 0;
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(onboardingSeenProvider)) return const HomeScreen();
+    final titles = <String>[
+      tr(context, 'Discover cooks next door', 'Découvrez les cuisinières du quartier', 'تعرف على طباخات الحومة'),
+      tr(context, 'Order homemade food', 'Commandez des plats maison', 'طلب ماكلة الدار'),
+      tr(context, 'Share your cooking', 'Partagez votre cuisine', 'شارك ماكلة الدار ديالك'),
+    ];
+    final descriptions = <String>[
+      tr(context, 'Meet talented home cooks in your neighborhood.', 'Rencontrez les cuisinières de votre quartier.', 'تعرف على طباخات موهوبات فالحومة ديالك.'),
+      tr(context, 'Find a dish, choose pickup or delivery, and send a request.', 'Choisissez un plat, le retrait ou la livraison.', 'اختار طبق، الاستلام ولا التوصيل وصيفط الطلب.'),
+      tr(context, 'Turn your recipes into a small neighborhood business.', 'Transformez vos recettes en activité locale.', 'حول وصفاتك لمشروع صغير فالحومة.'),
+    ];
     return Scaffold(
       body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(catalogProvider);
-            await ref.read(catalogProvider.future);
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 24),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
             children: <Widget>[
-              const _Header(),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.gutter,
-                ),
-                child: SearchField(
-                  readOnly: true,
-                  hint: context.l10n.homeSearchHint,
-                  onTap: () => context.go('/b/search'),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const _Categories(),
-              if (AppConfig.seasonalBannerEnabled) ...<Widget>[
-                const SizedBox(height: 20),
-                const _SeasonalBanner(),
-              ],
-              const SizedBox(height: 24),
-              ...catalog.when(
-                data: (Catalog c) => _content(context, ref, c),
-                loading: () => _skeleton(context),
-                error: (Object e, StackTrace s) => <Widget>[
-                  ErrorState(
-                    onRetry: () => ref.invalidate(catalogProvider),
+              Row(
+                children: <Widget>[
+                  Text('koulfdar', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: context.tileBlue, fontWeight: FontWeight.w900)),
+                  const Spacer(),
+                  PopupMenuButton<String>(
+                    onSelected: (value) => ref.read(localeProvider.notifier).setLocale(Locale(value)),
+                    itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(value: 'ar', child: Text('العربية')),
+                      PopupMenuItem<String>(value: 'fr', child: Text('Français')),
+                      PopupMenuItem<String>(value: 'en', child: Text('English')),
+                    ],
+                    child: const Icon(Icons.language_rounded),
                   ),
                 ],
               ),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      width: 150,
+                      height: 150,
+                      decoration: BoxDecoration(color: context.softFill, shape: BoxShape.circle),
+                      child: Icon(
+                        page == 0 ? Icons.home_work_rounded : page == 1 ? Icons.ramen_dining_rounded : Icons.soup_kitchen_rounded,
+                        size: 72,
+                        color: context.tileBlue,
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                    Text(titles[page], textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 12),
+                    Text(descriptions[page], textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.mutedColor, height: 1.5)),
+                  ],
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List<Widget>.generate(3, (index) => Container(
+                  width: index == page ? 22 : 7,
+                  height: 7,
+                  margin: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: index == page ? context.tileBlue : context.borderColor, borderRadius: BorderRadius.circular(8)),
+                )),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    if (page < 2) {
+                      setState(() => page += 1);
+                    } else {
+                      ref.read(onboardingSeenProvider.notifier).set(true);
+                    }
+                  },
+                  child: Text(page < 2 ? tr(context, 'Continue', 'Continuer', 'متابعة') : tr(context, 'Explore Koulfdar', 'Découvrir Koulfdar', 'اكتشف Koulfdar')),
+                ),
+              ),
+              TextButton(
+                onPressed: () => ref.read(onboardingSeenProvider.notifier).set(true),
+                child: Text(tr(context, 'Continue as guest', 'Continuer en invité', 'كمل كضيف')),
+              ),
+              TextButton(
+                onPressed: () => signIn(context, ref),
+                child: Text(tr(context, 'I already have an account', 'J’ai déjà un compte', 'عندي حساب')),
+              ),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  List<Widget> _content(BuildContext context, WidgetRef ref, Catalog c) {
-    final Set<String> favorites = ref.watch(favoriteDishesProvider);
-
-    final List<Dish> near = c.dishes
-        .where((Dish d) => d.isActive && d.availableToday && !d.soldOut)
-        .toList()
-      ..sort((Dish a, Dish b) {
-        final double da = c.cook(a.cookId)?.distanceKm ?? 99;
-        final double db = c.cook(b.cookId)?.distanceKm ?? 99;
-        return da.compareTo(db);
-      });
-
-    final List<Cook> top = <Cook>[...c.cooks]
-      ..sort((Cook a, Cook b) => b.ratingAvg.compareTo(a.ratingAvg));
-
-    final List<Dish> fresh = c.dishes.where((Dish d) => d.isNew).toList()
-      ..sort((Dish a, Dish b) => b.ratingAvg.compareTo(a.ratingAvg));
-    final List<Dish> fresher = fresh.length.isOdd && fresh.length > 1
-        ? fresh.sublist(0, fresh.length - 1)
-        : fresh;
-
-    Widget dishCard(Dish d, String prefix, {double? width}) {
-      final String tag = '$prefix-${d.id}';
-      return DishCard(
-        dish: d,
-        cook: c.cook(d.cookId),
-        width: width,
-        heroTag: tag,
-        isFavorite: favorites.contains(d.id),
-        onFavorite: () =>
-            ref.read(favoriteDishesProvider.notifier).toggle(d.id),
-        onTap: () => context.push('/dish/${d.id}', extra: tag),
-      );
-    }
-
-    return <Widget>[
-      Appear(
-        index: 1,
-        child: SectionHeader(
-          title: context.l10n.homeNearTitle,
-          actionLabel: context.l10n.seeAll,
-          onAction: () => context.go('/b/search'),
-        ),
+class HomeScreen extends ConsumerStatefulWidget{const HomeScreen({super.key});@override ConsumerState<HomeScreen> createState()=>_HomeScreenState();}
+class _HomeScreenState extends ConsumerState<HomeScreen>{
+ int tab=0;void go(int i)=>setState(()=>tab=i);
+ void openDish(Dish d)=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>DishPage(dish:d)));
+ void openCook(Cook c)=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>CookPage(cook:c)));
+ @override Widget build(BuildContext context){
+  final cook=ref.watch(sessionProvider).role==AppRole.cook;final cart=ref.watch(cartProvider);
+  final labels=cook?[tr(context,'Today','Aujourd’hui','اليوم'),tr(context,'Orders','Commandes','الطلبات'),tr(context,'Dishes','Plats','الأطباق'),tr(context,'Earnings','Revenus','الأرباح'),tr(context,'Profile','Profil','الملف')]:[tr(context,'Home','Accueil','الرئيسية'),tr(context,'Explore','Explorer','اكتشف'),tr(context,'Basket','Panier','السلة'),tr(context,'Orders','Commandes','الطلبات'),tr(context,'Profile','Profil','الملف')];
+  final icons=cook?[Icons.dashboard_rounded,Icons.receipt_long_rounded,Icons.restaurant_menu_rounded,Icons.payments_rounded,Icons.person_rounded]:[Icons.home_rounded,Icons.explore_rounded,Icons.shopping_basket_rounded,Icons.receipt_long_rounded,Icons.person_rounded];
+  final pages=cook?<Widget>[_StudioHome(onBrowse:(){ref.read(sessionProvider.notifier).switchRole(AppRole.buyer);go(0);}),const StudioOrdersPage(),const StudioDishesPage(),const EarningsPage(),ProfilePage(onNavigate:go)]:<Widget>[BuyerHome(onExplore:()=>go(1),onDish:openDish,onCook:openCook),ExplorePage(onDish:openDish),const BasketPage(),const BuyerOrdersPage(),ProfilePage(onNavigate:go)];
+  return Scaffold(
+    body: SafeArea(child: IndexedStack(index: tab, children: pages)),
+    bottomNavigationBar: Container(
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        border: Border(top: BorderSide(color: context.borderColor)),
       ),
-      const SizedBox(height: 12),
-      if (near.isEmpty)
-        EmptyState(
-          title: context.l10n.emptyTitle,
-          message: context.l10n.homeEmptyBody,
-        )
-      else
-        Appear(
-          index: 2,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final Dish d in near.take(8))
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 14),
-                    child: dishCard(d, 'home-near', width: 200),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      const SizedBox(height: 28),
-      SectionHeader(title: context.l10n.homeTopCooks, ornament: true),
-      const SizedBox(height: 12),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      child: SafeArea(
+        top: false,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (final Cook cook in top.take(8))
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 12),
-                child: CookCard(
-                  cook: cook,
-                  onTap: () => context.push('/cook/${cook.id}'),
-                ),
-              ),
-          ],
-        ),
-      ),
-      if (fresher.isNotEmpty) ...<Widget>[
-        const SizedBox(height: 28),
-        SectionHeader(title: context.l10n.homeNewTitle),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-          child: Column(
-            children: <Widget>[
-              for (int i = 0; i < fresher.length; i += 2)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          children: List<Widget>.generate(5, (i) {
+            return Expanded(
+              child: InkWell(
+                onTap: () => go(i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Expanded(child: dishCard(fresher[i], 'home-new')),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: i + 1 < fresher.length
-                            ? dishCard(fresher[i + 1], 'home-new')
-                            : const SizedBox.shrink(),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          Icon(icons[i], size: 22, color: tab == i ? Theme.of(context).colorScheme.primary : context.mutedColor),
+                          if (!cook && i == 2 && cart.itemCount > 0)
+                            Positioned(
+                              right: -8,
+                              top: -7,
+                              child: CircleAvatar(
+                                radius: 8,
+                                backgroundColor: context.successColor,
+                                child: Text(cart.itemCount.toString(), style: const TextStyle(color: Colors.white, fontSize: 9)),
+                              ),
+                            ),
+                        ],
                       ),
+                      const SizedBox(height: 4),
+                      Text(labels[i], style: TextStyle(fontSize: 10, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w500, color: tab == i ? Theme.of(context).colorScheme.primary : context.mutedColor)),
                     ],
                   ),
                 ),
+              ),
+            );
+          }),
+        ),
+      ),
+    ),
+  );
+ }
+}
+
+class BuyerHome extends ConsumerWidget{
+ const BuyerHome({required this.onExplore,required this.onDish,required this.onCook});final VoidCallback onExplore;final ValueChanged<Dish> onDish;final ValueChanged<Cook> onCook;
+ @override Widget build(BuildContext context,WidgetRef ref){
+  final async=ref.watch(catalogProvider);final locale=ref.watch(localeProvider)??Localizations.localeOf(context);
+  return async.when(loading:()=>const LoadingView(),error:(e,s)=>RetryView(onRetry:()=>ref.invalidate(catalogProvider)),data:(catalog){
+   final dishes=catalog.dishes.where((d)=>d.isActive&&d.availableToday&&!d.soldOut).toList();final radius=ref.watch(deliveryAddressProvider).radiusKm;final cooks=catalog.cooks.where((c)=>!c.isPaused&&c.distanceKm<=radius).toList();
+   return CustomScrollView(slivers:[
+    SliverPadding(padding:const EdgeInsets.fromLTRB(20,18,20,0),sliver:SliverToBoxAdapter(child:Row(children:[Text('koulfdar',style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:context.tileBlue,fontWeight:FontWeight.w900,letterSpacing:-1)),const Spacer(),Consumer(builder:(context,ref,_) {final address=ref.watch(deliveryAddressProvider);return InkWell(borderRadius:BorderRadius.circular(24),onTap:()=>showAddressPicker(context,ref),child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:context.softFill,borderRadius:BorderRadius.circular(24)),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.location_on_outlined,color:context.tileBlue,size:16),const SizedBox(width:5),ConstrainedBox(constraints:const BoxConstraints(maxWidth:150),child:Text(address.selected.label,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700))),const SizedBox(width:4),const Icon(Icons.keyboard_arrow_down_rounded,size:16)])));})]))),
+    SliverPadding(padding:const EdgeInsets.fromLTRB(20,25,20,0),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(context,'Salam, welcome home','Salam, bienvenue chez vous','سلام، مرحبا بيك'),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(tr(context,'A good meal is closer than you think.','Un bon repas est plus proche que vous ne le pensez.','الماكلة الزوينة قريبة ليك.'),style:TextStyle(color:context.mutedColor)),const SizedBox(height:18),InkWell(onTap:onExplore,borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(16),border:Border.all(color:context.borderColor)),child:Row(children:[Icon(Icons.search_rounded,color:context.mutedColor),const SizedBox(width:10),Expanded(child:Text(tr(context,'Search dishes and cooks…','Chercher un plat ou une cuisinière…','قلب على طبق ولا طباخة…'),style:TextStyle(color:context.mutedColor))),Icon(Icons.tune_rounded,color:context.tileBlue)])))]))),
+    SliverToBoxAdapter(child:SectionTitle(title:tr(context,'What are you craving?','De quoi avez-vous envie ?','شنو كتشهي؟'),action:tr(context,'See all','Tout voir','شوف الكل'),onTap:onExplore)),
+    SliverToBoxAdapter(child:SizedBox(height:94,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:20),children:DishCategory.values.map((c)=>Padding(padding:const EdgeInsetsDirectional.only(end:9),child:InkWell(onTap:(){ref.read(searchFiltersProvider.notifier).setCategory(c);onExplore();},child:Container(width:100,decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(17),border:Border.all(color:context.borderColor)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(catIcon(c),color:context.tileBlue,size:24),const SizedBox(height:7),Text(cat(context,c),style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))]))))).toList()))),
+    SliverToBoxAdapter(child:SectionTitle(title:tr(context,'Cooking today near you','Ça cuisine près de chez vous','كيطيبو اليوم حداك'),action:tr(context,'Explore','Explorer','اكتشف'),onTap:onExplore)),
+    SliverToBoxAdapter(child:SizedBox(height:276,child:ListView.separated(padding:const EdgeInsets.symmetric(horizontal:20),scrollDirection:Axis.horizontal,itemCount:dishes.length,separatorBuilder:(_,__)=>const SizedBox(width:14),itemBuilder:(c,i)=>DishCard(dish:dishes[i],cook:catalog.cook(dishes[i].cookId),onTap:()=>onDish(dishes[i]))))),
+    SliverToBoxAdapter(child:SectionTitle(title:tr(context,'Meet your neighborhood cooks','Les cuisinières du quartier','تعرف على طباخات الحومة'),action:tr(context,'Meet them','Découvrir','تعرف عليهم'),onTap:onExplore)),
+    SliverToBoxAdapter(child:SizedBox(height:126,child:ListView.separated(padding:const EdgeInsets.symmetric(horizontal:20),scrollDirection:Axis.horizontal,itemCount:cooks.length,separatorBuilder:(_,__)=>const SizedBox(width:18),itemBuilder:(c,i)=>InkWell(onTap:()=>onCook(cooks[i]),child:SizedBox(width:80,child:Column(children:[CircleAvatar(radius:31,backgroundImage:NetworkImage(cooks[i].avatarUrl)),const SizedBox(height:6),Text(cooks[i].name.of(locale),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),Text('★ '+cooks[i].ratingAvg.toStringAsFixed(1),style:TextStyle(fontSize:11,color:context.mutedColor))])))))),
+    if(AppConfig.seasonalBannerEnabled)SliverPadding(padding:const EdgeInsets.all(20),sliver:SliverToBoxAdapter(child:Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF263B91),Color(0xFF5064C2)]),borderRadius:BorderRadius.circular(22)),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(context,'A taste of home','Un goût de chez soi','ذوق الدار'),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:19)),const SizedBox(height:5),Text(tr(context,'Made with love, shared with neighbors.','Préparé avec amour, partagé entre voisins.','موجد بالمحبة ومتقاسم مع الجيران.'),style:const TextStyle(color:Colors.white70))])),const Icon(Icons.restaurant_rounded,color:Color(0xFFFFC66D),size:42)])))),
+    SliverToBoxAdapter(child:SectionTitle(title:tr(context,'New this week','Nouveautés','جديد هاد السيمانة'),action:tr(context,'See all','Tout voir','شوف الكل'),onTap:onExplore)),
+    SliverPadding(padding:const EdgeInsets.fromLTRB(20,0,20,30),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((c,i)=>DishCard(dish:dishes[i],cook:catalog.cook(dishes[i].cookId),onTap:()=>onDish(dishes[i]),compact:true),childCount:dishes.length.clamp(0,6).toInt()),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:.72))),
+   ]);
+  });
+ }
+}
+
+class ExplorePage extends ConsumerStatefulWidget{const ExplorePage({required this.onDish});final ValueChanged<Dish> onDish;@override ConsumerState<ExplorePage> createState()=>_ExplorePageState();}
+class _ExplorePageState extends ConsumerState<ExplorePage>{final controller=TextEditingController();@override void dispose(){controller.dispose();super.dispose();}
+ @override Widget build(BuildContext context){final data=ref.watch(catalogProvider);final query=ref.watch(searchQueryProvider);final filters=ref.watch(searchFiltersProvider);final locale=ref.watch(localeProvider)??Localizations.localeOf(context);if(controller.text!=query)controller.value=TextEditingValue(text:query,selection:TextSelection.collapsed(offset:query.length));
+ return data.when(loading:()=>const LoadingView(),error:(e,s)=>RetryView(onRetry:()=>ref.invalidate(catalogProvider)),data:(catalog){final results=searchDishes(catalog,query,filters,locale);return CustomScrollView(slivers:[
+ SliverPadding(padding:const EdgeInsets.fromLTRB(20,22,20,12),sliver:SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(context,'Explore','Explorer','اكتشف'),style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:14),TextField(controller:controller,onChanged:(v)=>ref.read(searchQueryProvider.notifier).set(v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search_rounded),hintText:tr(context,'Search dishes or cooks','Chercher un plat ou une cuisinière','قلب على طبق ولا طباخة'))),const SizedBox(height:10),SizedBox(height:40,child:ListView(scrollDirection:Axis.horizontal,children:[ChoiceChip(label:Text(tr(context,'All','Tout','الكل')),selected:filters.category==null,onSelected:(_)=>ref.read(searchFiltersProvider.notifier).setCategory(null)),...DishCategory.values.map((c)=>Padding(padding:const EdgeInsetsDirectional.only(start:7),child:ChoiceChip(label:Text(cat(context,c)),selected:filters.category==c,onSelected:(_)=>ref.read(searchFiltersProvider.notifier).setCategory(c))))])),Row(children:[Expanded(child:Text(results.length.toString()+' '+tr(context,'dishes nearby','plats à proximité','أطباق قريبة'),style:TextStyle(color:context.mutedColor))),TextButton.icon(onPressed:()=>showFilters(context,ref),icon:const Icon(Icons.tune_rounded),label:Text(tr(context,'Filters','Filtres','تصفية')))] )]))),
+ SliverToBoxAdapter(child:Builder(builder:(context){final radius=ref.watch(deliveryAddressProvider).radiusKm;final nearby=catalog.cooks.where((cook)=>!cook.isPaused&&cook.distanceKm<=radius&&(query.trim().isEmpty||cook.name.of(locale).toLowerCase().contains(query.trim().toLowerCase())||cook.neighborhood.of(locale).toLowerCase().contains(query.trim().toLowerCase()))).toList();if(nearby.isEmpty)return const SizedBox.shrink();return Padding(padding:const EdgeInsets.fromLTRB(20,4,20,14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text(tr(context,'Home cooks within','Cuisiniers dans un rayon de','طباخين فحدود')+' '+radius.round().toString()+' km',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900))),Text(nearby.length.toString(),style:TextStyle(color:context.mutedColor))]),const SizedBox(height:10),...nearby.map((cook)=>Padding(padding:const EdgeInsets.only(bottom:8),child:InkWell(borderRadius:BorderRadius.circular(16),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>CookPage(cook:cook))),child:CookMini(cook:cook))))]));})),
+ if(results.isEmpty)SliverFillRemaining(hasScrollBody:false,child:EmptyView(title:tr(context,'No dishes found','Aucun plat trouvé','ما لقينا حتى طبق'),subtitle:tr(context,'Try another search or clear filters.','Essayez une autre recherche ou réinitialisez les filtres.','جرب بحث آخر ولا حيد التصفية.'),icon:Icons.search_off_rounded))
+ else SliverPadding(padding:const EdgeInsets.fromLTRB(20,0,20,30),sliver:SliverGrid(delegate:SliverChildBuilderDelegate((c,i)=>DishCard(dish:results[i],cook:catalog.cook(results[i].cookId),onTap:()=>widget.onDish(results[i]),compact:true),childCount:results.length),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:.72)))
+ ]);});}
+}
+
+class DishPage extends ConsumerStatefulWidget{const DishPage({required this.dish});final Dish dish;@override ConsumerState<DishPage> createState()=>_DishPageState();}
+class _DishPageState extends ConsumerState<DishPage>{int qty=1;@override Widget build(BuildContext context){final d=widget.dish;final locale=ref.watch(localeProvider)??Localizations.localeOf(context);final cook=ref.watch(catalogProvider).valueOrNull?.cook(d.cookId);final saved=ref.watch(favoriteDishesProvider).contains(d.id);
+ return Scaffold(body:CustomScrollView(slivers:[SliverAppBar(expandedHeight:280,pinned:true,leading:IconButton.filledTonal(onPressed:()=>Navigator.pop(context),icon:const Icon(Icons.arrow_back_rounded)),actions:[IconButton.filledTonal(onPressed:()=>ref.read(favoriteDishesProvider.notifier).toggle(d.id),icon:Icon(saved?Icons.favorite_rounded:Icons.favorite_border_rounded,color:saved?Colors.red:null)),const SizedBox(width:8)],flexibleSpace:FlexibleSpaceBar(background:AppImage(url:d.cover))),SliverPadding(padding:const EdgeInsets.fromLTRB(20,22,20,100),sliver:SliverList(delegate:SliverChildListDelegate([Text(cat(context,d.category).toUpperCase(),style:TextStyle(color:context.tileBlue,fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(d.title.of(locale),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(d.price.toString()+' MAD',style:TextStyle(color:context.inkPrimary,fontWeight:FontWeight.w900,fontSize:23)),const SizedBox(height:14),Text(d.description.of(locale),style:Theme.of(context).textTheme.bodyLarge?.copyWith(height:1.5)),const SizedBox(height:18),InfoLine(icon:Icons.star_rounded,label:tr(context,'Rating','Note','التقييم'),value:d.ratingAvg.toStringAsFixed(1)),InfoLine(icon:Icons.schedule_rounded,label:tr(context,'Preparation','Préparation','التحضير'),value:d.prepMinutes.toString()+' min'),InfoLine(icon:Icons.people_outline_rounded,label:tr(context,'Portions','Portions','الحصص'),value:d.portions.toString()),const SizedBox(height:16),Text(tr(context,'Ingredients','Ingrédients','المكونات'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:7),Text(d.ingredients.of(locale),style:TextStyle(color:context.mutedColor,height:1.5)),if(cook!=null)...[const SizedBox(height:22),Text(tr(context,'Made by','Préparé par','من تحضير'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:10),CookMini(cook:cook)]])))]),
+ bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[QuantityStepper(value:qty,onChanged:(v)=>setState(()=>qty=v)),const SizedBox(width:10),Expanded(child:ElevatedButton(onPressed:d.soldOut?null:(){final result=ref.read(cartProvider.notifier).add(d,qty);if(result==CartAddResult.differentCook){showDialog<void>(context:context,builder:(dc)=>AlertDialog(title:Text(tr(context,'Replace basket?','Remplacer le panier ?','تبدل السلة؟')),content:Text(tr(context,'Your basket contains food from another cook.','Votre panier contient des plats d’une autre cuisinière.','السلة فيها ماكلة من طباخة أخرى.')),actions:[TextButton(onPressed:()=>Navigator.pop(dc),child:Text(tr(context,'Keep it','Garder','خليها'))),ElevatedButton(onPressed:(){ref.read(cartProvider.notifier).replaceWith(d,qty);Navigator.pop(dc);Navigator.pop(context);},child:Text(tr(context,'Replace','Remplacer','بدل')))]));}else{ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'Added to basket','Ajouté au panier','تزاد للسلة'))));Navigator.pop(context);}},child:Text(tr(context,'Add to basket','Ajouter au panier','زيد للسلة'))))]))));
+ }}
+class CookPage extends ConsumerWidget{const CookPage({required this.cook});final Cook cook;@override Widget build(BuildContext context,WidgetRef ref){final locale=ref.watch(localeProvider)??Localizations.localeOf(context);final dishes=ref.watch(catalogProvider).valueOrNull?.dishesOf(cook.id)??[];return Scaffold(appBar:AppBar(title:Text(cook.name.of(locale))),body:ListView(padding:const EdgeInsets.all(20),children:[ClipRRect(borderRadius:BorderRadius.circular(22),child:SizedBox(height:210,child:Stack(fit:StackFit.expand,children:[AppImage(url:cook.kitchenPhotos.isNotEmpty?cook.kitchenPhotos.first:cook.avatarUrl),Align(alignment:Alignment.bottomLeft,child:Container(height:85,decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Colors.black87])))),Positioned(left:16,bottom:15,child:Row(children:[CircleAvatar(radius:27,backgroundImage:NetworkImage(cook.avatarUrl)),const SizedBox(width:10),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(cook.name.of(locale),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)),Text(cook.neighborhood.of(locale),style:const TextStyle(color:Colors.white70))])]))]))),const SizedBox(height:18),Row(children:[Stat(value:cook.ratingAvg.toStringAsFixed(1),label:'Rating'),Stat(value:cook.ordersCompleted.toString(),label:'Orders'),Stat(value:cook.yearsCooking.toString(),label:'Years cooking')]),const SizedBox(height:18),Text(cook.bio.of(locale)),const SizedBox(height:22),Text(tr(context,'Her menu','Son menu','القائمة ديالها'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:10),...dishes.map((d)=>Padding(padding:const EdgeInsets.only(bottom:10),child:DishRow(dish:d))) ]));}}
+class BasketPage extends ConsumerWidget{
+ const BasketPage();
+ @override Widget build(BuildContext context,WidgetRef ref){
+  final cart=ref.watch(cartProvider);final catalog=ref.watch(catalogProvider).valueOrNull;final cook=catalog?.cook(cart.cookId??'');
+  if(cart.isEmpty)return PageFrame(title:tr(context,'Your basket','Votre panier','السلة ديالك'),child:EmptyView(title:tr(context,'Your basket is waiting','Votre panier vous attend','السلة كتسناك'),subtitle:tr(context,'Add a homemade dish to get started.','Ajoutez un plat fait maison pour commencer.','زيد طبق ديال الدار باش تبدا.'),icon:Icons.shopping_basket_outlined));
+  final deliveryFee=cart.fulfillment==Fulfillment.delivery?(cook?.deliveryFee??10):0;
+  return PageFrame(title:tr(context,'Your basket','Votre panier','السلة ديالك'),child:ListView(padding:const EdgeInsets.all(18),children:[
+   ...cart.lines.map((line)=>Padding(padding:const EdgeInsets.only(bottom:10),child:Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(16),border:Border.all(color:context.borderColor)),child:Row(children:[ClipRRect(borderRadius:BorderRadius.circular(10),child:AppImage(url:line.dish.cover,width:68,height:68)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(line.dish.title.of(Localizations.localeOf(context)),style:const TextStyle(fontWeight:FontWeight.w800)),Text(line.total.toString()+' MAD',style:TextStyle(color:context.inkPrimary,fontWeight:FontWeight.w900))])),IconButton(onPressed:()=>ref.read(cartProvider.notifier).setQty(line.dish.id,line.qty-1),icon:const Icon(Icons.remove_circle_outline)),Text(line.qty.toString()),IconButton(onPressed:()=>ref.read(cartProvider.notifier).setQty(line.dish.id,line.qty+1),icon:const Icon(Icons.add_circle_outline))])))),
+   const SizedBox(height:12),Text(tr(context,'How would you like it?','Comment le recevoir ?','كيفاش بغيتي توصلك؟'),style:Theme.of(context).textTheme.titleLarge),
+   SegmentedButton<Fulfillment>(segments:[ButtonSegment(value:Fulfillment.pickup,label:Text(tr(context,'Pickup','À emporter','استلام')),icon:const Icon(Icons.storefront_outlined)),ButtonSegment(value:Fulfillment.delivery,label:Text(tr(context,'Delivery','Livraison','توصيل')),icon:const Icon(Icons.delivery_dining_rounded))],selected:{cart.fulfillment},onSelectionChanged:(v)=>ref.read(cartProvider.notifier).setFulfillment(v.first)),
+   const SizedBox(height:14),TextField(decoration:InputDecoration(labelText:tr(context,'Note for the cook','Note pour la cuisinière','ملاحظة للطباخة')),onChanged:ref.read(cartProvider.notifier).setNote),
+   const SizedBox(height:20),Row(children:[Expanded(child:Text(tr(context,'Total','Total','المجموع'),style:Theme.of(context).textTheme.titleLarge)),Text((cart.subtotal+deliveryFee).toString()+' MAD',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,color:context.inkPrimary))]),
+   const SizedBox(height:14),SizedBox(width:double.infinity,child:ElevatedButton(onPressed:()=>_placeOrder(context,ref,cart,cook),child:Text(tr(context,'Send order request','Envoyer la demande','صيفط الطلب')))),
+  ]));
+ }
+}
+void _placeOrder(BuildContext context,WidgetRef ref,Cart cart,Cook? cook){
+ if(cook==null)return;
+ final session=ref.read(sessionProvider);
+ if(!session.signedIn){
+  showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(tr(context,'Sign in to order','Connectez-vous pour commander','دخل باش تطلب')),content:Text(tr(context,'We only ask for your phone when you send an order.','Votre téléphone est demandé uniquement à la commande.','غادي نطلبو رقمك غير ملي تصيفط الطلب.')),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Not now','Plus tard','من بعد'))),ElevatedButton(onPressed:(){Navigator.pop(d);signIn(context,ref);},child:Text(tr(context,'Continue','Continuer','متابعة')))]));
+  return;
+ }
+ ref.read(ordersProvider.notifier).place(cart:cart,cook:cook,buyerName:session.name);
+ ref.read(cartProvider.notifier).clear();
+ showDialog<void>(context:context,builder:(d)=>AlertDialog(icon:const Icon(Icons.check_circle_rounded,color:Colors.green,size:46),title:Text(tr(context,'Request sent!','Demande envoyée !','تصيفط الطلب!')),content:Text(tr(context,'The cook will confirm your order soon.','La cuisinière confirmera bientôt votre commande.','الطباخة غادي تأكد الطلب ديالك قريب.')),actions:[ElevatedButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Done','Terminé','واخا')))]));
+}
+
+class BuyerOrdersPage extends ConsumerWidget{const BuyerOrdersPage();@override Widget build(BuildContext context,WidgetRef ref){final orders=ref.watch(buyerOrdersProvider);return PageFrame(title:tr(context,'My orders','Mes commandes','طلباتي'),child:orders.isEmpty?EmptyView(title:tr(context,'Your table is waiting','Votre table vous attend','الطابلة كتسناك'),subtitle:tr(context,'Your orders will appear here.','Vos commandes apparaîtront ici.','الطلبات ديالك غادي يبانوا هنا.'),icon:Icons.receipt_long_rounded):ListView.separated(padding:const EdgeInsets.all(18),itemCount:orders.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(c,i)=>OrderTile(order:orders[i])));}}
+class SavedPage extends ConsumerWidget{const SavedPage();@override Widget build(BuildContext context,WidgetRef ref){final ids=ref.watch(favoriteDishesProvider);final data=ref.watch(catalogProvider);return PageFrame(title:tr(context,'Saved dishes','Plats favoris','الأطباق المفضلة'),child:data.when(loading:()=>const LoadingView(),error:(e,s)=>RetryView(onRetry:()=>ref.invalidate(catalogProvider)),data:(c){final ds=c.dishes.where((d)=>ids.contains(d.id)).toList();return ds.isEmpty?EmptyView(title:tr(context,'Save your favorites','Gardez vos favoris','حفظ المفضلة'),subtitle:tr(context,'Tap the heart on a dish to save it.','Touchez le cœur d’un plat pour le retrouver ici.','ضغط على القلب باش تحفظ الطبق.'),icon:Icons.favorite_border_rounded):ListView.separated(padding:const EdgeInsets.all(18),itemCount:ds.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(c,i)=>DishRow(dish:ds[i]));}));}}
+class ProfilePage extends ConsumerWidget{const ProfilePage({required this.onNavigate});final ValueChanged<int> onNavigate;@override Widget build(BuildContext context,WidgetRef ref){final s=ref.watch(sessionProvider);final locale=ref.watch(localeProvider);final mode=ref.watch(themeModeProvider);return PageFrame(title:tr(context,'Your space','Votre espace','المساحة ديالك'),child:ListView(padding:const EdgeInsets.all(18),children:[Card(child:ListTile(leading:CircleAvatar(backgroundColor:context.blueTint,child:Icon(Icons.person,color:context.tileBlue)),title:Text(s.signedIn?s.name:tr(context,'Welcome, neighbor','Bienvenue, voisin','مرحبا الجار')),subtitle:Text(s.signedIn?s.phone:tr(context,'Browsing as a guest','Navigation en invité','كتتصفح كضيف')),trailing:s.signedIn?null:TextButton(onPressed:()=>signIn(context,ref),child:Text(tr(context,'Sign in','Connexion','دخول'))))),const SizedBox(height:14),GroupLabel(tr(context,'PREFERENCES','PRÉFÉRENCES','التفضيلات')),SettingTile(icon:Icons.language,title:tr(context,'Language','Langue','اللغة'),subtitle:locale?.languageCode=='fr'?'Français':locale?.languageCode=='ar'?'العربية':'English',onTap:()=>languageSheet(context,ref)),SettingTile(icon:Icons.dark_mode_outlined,title:tr(context,'Appearance','Apparence','المظهر'),subtitle:mode.name,onTap:()=>themeSheet(context,ref)),const SizedBox(height:14),GroupLabel(tr(context,'YOUR KOULFDAR','VOTRE KOULFDAR','KOULFDAR ديالك')),if(s.cookStatus==CookStatus.none)SettingTile(icon:Icons.soup_kitchen_outlined,title:tr(context,'Become a cook','Devenir cuisinière','ولي طباخة'),subtitle:tr(context,'Share your homemade food','Partagez votre cuisine','شارك ماكلة الدار'),onTap:()=>cookApplication(context,ref))else if(s.cookStatus==CookStatus.pending)SettingTile(icon:Icons.hourglass_top,title:tr(context,'Application under review','Candidature en cours','الطلب كيتراجع'),subtitle:tr(context,'Demo: approve your application','Démo : approuver','تجربة: وافق على الطلب'),onTap:()=>ref.read(sessionProvider.notifier).approveCook())else SettingTile(icon:Icons.storefront,title:tr(context,'Open my cook studio','Ouvrir mon espace cuisine','حل فضاء الطباخة'),onTap:(){ref.read(sessionProvider.notifier).switchRole(AppRole.cook);onNavigate(0);}),SettingTile(icon:Icons.favorite_border,title:tr(context,'Saved dishes','Plats favoris','الأطباق المفضلة'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const SavedPage()))),SettingTile(icon:Icons.help_outline,title:tr(context,'Help & support','Aide et assistance','المساعدة'),subtitle:'hello@koulfdar.ma',onTap:()=>showInfo(context,'Koulfdar','hello@koulfdar.ma')),if(s.signedIn)OutlinedButton.icon(onPressed:()=>ref.read(sessionProvider.notifier).signOut(),icon:const Icon(Icons.logout),label:Text(tr(context,'Sign out','Déconnexion','خروج'))),const SizedBox(height:20),Center(child:Text('KOULFDAR · '+AppConfig.appVersion,style:TextStyle(color:context.mutedColor,fontSize:11,letterSpacing:1.2)))]));}}
+class _StudioHome extends ConsumerWidget {
+  const _StudioHome({required this.onBrowse});
+  final VoidCallback onBrowse;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orders = ref.watch(cookOrdersProvider);
+    final dishes = ref.watch(studioDishesProvider);
+    final paused = ref.watch(cookPausedProvider);
+    final total = orders.fold<int>(0, (sum, order) => sum + order.total);
+    return CustomScrollView(
+      slivers: <Widget>[
+        SliverPadding(
+          padding: const EdgeInsets.all(20),
+          sliver: SliverToBoxAdapter(
+            child: Row(children: <Widget>[
+              Expanded(child: Text(tr(context, 'Your kitchen, your business', 'Votre cuisine, votre activité', 'مطبخك، مشروعك'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900))),
+              IconButton.filledTonal(onPressed: onBrowse, icon: const Icon(Icons.storefront)),
+            ]),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverToBoxAdapter(
+            child: SwitchListTile(
+              value: paused,
+              title: Text(paused ? tr(context, 'Kitchen paused', 'Cuisine en pause', 'المطبخ موقوف') : tr(context, 'Taking orders today', 'Commandes ouvertes', 'كنستقبل الطلبات')),
+              onChanged: (value) => ref.read(cookPausedProvider.notifier).set(value),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.all(18),
+          sliver: SliverGrid.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.5,
+            children: <Widget>[
+              Metric(label: tr(context, 'New requests', 'Nouvelles demandes', 'طلبات جديدة'), value: orders.where((o) => o.status == OrderStatus.requested).length.toString(), icon: Icons.notifications_active),
+              Metric(label: tr(context, 'Menu items', 'Plats au menu', 'أطباق القائمة'), value: dishes.length.toString(), icon: Icons.restaurant_menu),
+              Metric(label: 'Orders', value: orders.length.toString(), icon: Icons.receipt_long),
+              Metric(label: 'Sales (MAD)', value: total.toString(), icon: Icons.payments),
             ],
           ),
         ),
+        SliverToBoxAdapter(child: SectionTitle(title: tr(context, 'Latest requests', 'Dernières demandes', 'آخر الطلبات'), action: '', onTap: () {})),
+        SliverPadding(
+          padding: const EdgeInsets.all(18),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => Padding(padding: const EdgeInsets.only(bottom: 10), child: OrderTile(order: orders[index], cookMode: true)),
+              childCount: orders.length.clamp(0, 4).toInt(),
+            ),
+          ),
+        ),
       ],
-    ];
-  }
-
-  List<Widget> _skeleton(BuildContext context) {
-    return <Widget>[
-      const SectionHeader(title: ' '),
-      const SizedBox(height: 12),
-      const SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            DishCardSkeleton(width: 200),
-            SizedBox(width: 14),
-            DishCardSkeleton(width: 200),
-            SizedBox(width: 14),
-            DishCardSkeleton(width: 200),
-          ],
-        ),
-      ),
-      const SizedBox(height: 28),
-      const SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            CookCardSkeleton(),
-            SizedBox(width: 12),
-            CookCardSkeleton(),
-            SizedBox(width: 12),
-            CookCardSkeleton(),
-          ],
-        ),
-      ),
-    ];
+    );
   }
 }
-
-class _Header extends ConsumerWidget {
-  const _Header();
-
+class StudioOrdersPage extends ConsumerWidget {
+  const StudioOrdersPage();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider);
-    final String greeting = session.signedIn
-        ? context.l10n.homeGreeting(session.name)
-        : context.l10n.homeGreetingGuest;
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.gutter,
-        12,
-        8,
-        0,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  greeting,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.headlineMedium,
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.location_on_rounded,
-                      size: 16,
-                      color: context.scheme.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${context.l10n.homeCooksNear} ${AppConfig.city}',
-                      style: context.text.labelMedium?.copyWith(
-                        color: context.mutedColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+    final orders = ref.watch(cookOrdersProvider);
+    final empty = EmptyView(
+      title: tr(context, 'No requests yet', 'Pas encore de demandes', 'مازال ما كايناش طلبات'),
+      subtitle: tr(context, 'New orders will appear here.', 'Les commandes apparaîtront ici.', 'الطلبات غادي يبانوا هنا.'),
+      icon: Icons.inbox,
+    );
+    return PageFrame(
+      title: tr(context, 'Incoming orders', 'Commandes reçues', 'الطلبات الواردة'),
+      child: orders.isEmpty
+          ? empty
+          : ListView.separated(
+              padding: const EdgeInsets.all(18),
+              itemCount: orders.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) => OrderTile(order: orders[index], cookMode: true),
             ),
-          ),
-          AppIconButton(
-            icon: Icons.notifications_none_rounded,
-            semanticLabel: context.l10n.semNotifications,
-            onPressed: () => showAppSnack(
-              context,
-              context.l10n.homeNoNotifications,
-              icon: Icons.notifications_none_rounded,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
 
-class _Categories extends ConsumerWidget {
-  const _Categories();
-
+class StudioDishesPage extends ConsumerWidget {
+  const StudioDishesPage();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final List<(Color, Color)> palette = <(Color, Color)>[
-      (context.orangeTint, context.inkPrimary),
-      (context.blueTint, context.tileBlue),
-      (context.greenTint, context.successColor),
-      (
-        AppColors.accent.withValues(alpha: context.isDark ? 0.2 : 0.26),
-        context.isDark ? AppColors.darkAccent : const Color(0xFF855400),
+    final dishes = ref.watch(studioDishesProvider);
+    return PageFrame(
+      title: tr(context, 'Your dishes', 'Vos plats', 'الأطباق ديالك'),
+      fab: FloatingActionButton.extended(
+        onPressed: () => dishEditor(context, ref),
+        icon: const Icon(Icons.add),
+        label: Text(tr(context, 'Add dish', 'Ajouter un plat', 'زيد طبق')),
       ),
-    ];
-
-    void open(DishCategory? category) {
-      ref.read(searchFiltersProvider.notifier).setCategory(category);
-      context.go('/b/search');
-    }
-
-    final List<DishCategory> all = DishCategory.values;
-    return SizedBox(
-      height: 112,
       child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-        itemCount: all.length + 1,
-        separatorBuilder: (BuildContext c, int i) => const SizedBox(width: 10),
-        itemBuilder: (BuildContext context, int i) {
-          final (Color tint, Color ink) = palette[i % palette.length];
-          if (i == 0) {
-            return CategoryTile(
-              icon: Icons.apps_rounded,
-              label: l10n.catAll,
-              selected: true,
-              tint: tint,
-              ink: ink,
-              onTap: () => open(null),
-            );
-          }
-          final DishCategory category = all[i - 1];
-          return CategoryTile(
-            icon: category.icon,
-            label: category.label(l10n),
-            selected: false,
-            tint: tint,
-            ink: ink,
-            onTap: () => open(category),
+        padding: const EdgeInsets.all(18),
+        itemCount: dishes.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final dish = dishes[index];
+          return Card(
+            child: ListTile(
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: AppImage(url: dish.cover, width: 55, height: 55),
+              ),
+              title: Text(dish.title.of(Localizations.localeOf(context))),
+              subtitle: Text(dish.price.toString() + ' MAD'),
+              trailing: Switch(
+                value: dish.isActive,
+                onChanged: (value) => ref.read(studioDishesProvider.notifier).setActive(dish.id, value),
+              ),
+              onTap: () => dishEditor(context, ref, existing: dish),
+            ),
           );
         },
       ),
@@ -363,112 +380,167 @@ class _Categories extends ConsumerWidget {
   }
 }
 
-class _SeasonalBanner extends ConsumerWidget {
-  const _SeasonalBanner();
-
+class EarningsPage extends ConsumerWidget {
+  const EarningsPage();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-      child: PressScaleBanner(
-        onTap: () {
-          ref
-              .read(searchFiltersProvider.notifier)
-              .setCategory(DishCategory.sweets);
-          context.go('/b/search');
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              colors: <Color>[AppColors.majorelle, AppColors.majorelleDeep],
-            ),
-            borderRadius: BorderRadius.circular(AppRadii.hero),
+    final orders = ref.watch(cookOrdersProvider).where((order) => order.status == OrderStatus.completed);
+    final total = orders.fold<int>(0, (sum, order) => sum + order.total);
+    const bars = <int>[12, 20, 15, 27, 18, 32, 24];
+    return PageFrame(
+      title: tr(context, 'Earnings', 'Revenus', 'الأرباح'),
+      child: ListView(
+        padding: const EdgeInsets.all(18),
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(color: context.tileBlue, borderRadius: BorderRadius.circular(22)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              Text(tr(context, 'Completed sales', 'Ventes terminées', 'المبيعات المكتملة'), style: const TextStyle(color: Colors.white70)),
+              Text(total.toString() + ' MAD', style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900)),
+              Text(orders.length.toString() + ' orders', style: const TextStyle(color: Colors.white70)),
+            ]),
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.hero),
-            child: ZelligeBackground(
-              color: Colors.white.withValues(alpha: 0.09),
-              cell: 44,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 16, 20),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            l10n.homeBannerTitle,
-                            style: context.text.headlineSmall?.copyWith(
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            l10n.homeBannerBody,
-                            style: context.text.bodySmall?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.86),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.accent,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadii.pill),
-                            ),
-                            child: Text(
-                              l10n.homeBannerCta,
-                              style: context.text.labelMedium?.copyWith(
-                                color: AppColors.charcoal,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    SizedBox(
-                      width: 92,
-                      height: 116,
-                      child: ArchFrame(
-                        ringWidth: 2.5,
-                        ringColor: AppColors.accent,
-                        child: AppImage(url: MockImages.dessert),
-                      ),
-                    ),
-                  ],
+          const SizedBox(height: 24),
+          Text(tr(context, 'This week', 'Cette semaine', 'هاد السيمانة'), style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 160,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List<Widget>.generate(7, (index) => Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      Container(height: bars[index] * 4.0, decoration: BoxDecoration(color: index == 5 ? context.tileBlue : context.saffron, borderRadius: BorderRadius.circular(7))),
+                      const SizedBox(height: 8),
+                      Text(<String>['M', 'T', 'W', 'T', 'F', 'S', 'S'][index], style: TextStyle(color: context.mutedColor)),
+                    ],
+                  ),
                 ),
-              ),
+              )),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
+class DishCard extends ConsumerWidget{const DishCard({required this.dish,required this.cook,required this.onTap,this.compact=false});final Dish dish;final Cook? cook;final VoidCallback onTap;final bool compact;@override Widget build(BuildContext context,WidgetRef ref){final saved=ref.watch(favoriteDishesProvider).contains(dish.id);final locale=Localizations.localeOf(context);return InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Container(width:compact?null:218,clipBehavior:Clip.antiAlias,decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(18),border:Border.all(color:context.borderColor),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.04),blurRadius:12,offset:const Offset(0,4))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(flex:6,child:Stack(fit:StackFit.expand,children:[AppImage(url:dish.cover),Positioned(top:8,right:8,child:Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:context.cardColor.withValues(alpha:.95),borderRadius:BorderRadius.circular(20)),child:Text('★ '+dish.ratingAvg.toStringAsFixed(1),style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)))),Positioned(top:4,left:4,child:IconButton.filledTonal(onPressed:()=>ref.read(favoriteDishesProvider.notifier).toggle(dish.id),icon:Icon(saved?Icons.favorite:Icons.favorite_border,color:saved?Colors.red:null),style:IconButton.styleFrom(backgroundColor:context.cardColor.withValues(alpha:.9))))])),Expanded(flex:4,child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(dish.title.of(locale),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w800)),Text(cook?.name.of(locale)??'Home cook',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,color:context.mutedColor)),const Spacer(),Row(children:[Text(dish.price.toString()+' MAD',style:TextStyle(color:context.inkPrimary,fontWeight:FontWeight.w900)),const Spacer(),Text(dish.prepMinutes.toString()+'m',style:TextStyle(color:context.mutedColor,fontSize:11))])])))])));}}
+class DishRow extends StatelessWidget{const DishRow({required this.dish});final Dish dish;@override Widget build(BuildContext context)=>InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>DishPage(dish:dish))),child:Container(padding:const EdgeInsets.all(9),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(16),border:Border.all(color:context.borderColor)),child:Row(children:[ClipRRect(borderRadius:BorderRadius.circular(12),child:AppImage(url:dish.cover,width:78,height:78)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(dish.title.of(Localizations.localeOf(context)),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w800)),Text(dish.price.toString()+' MAD',style:TextStyle(color:context.inkPrimary,fontWeight:FontWeight.w900)),Text(cat(context,dish.category),style:TextStyle(color:context.mutedColor,fontSize:11))])),const Icon(Icons.chevron_right)])));}
+class CookMini extends StatelessWidget{const CookMini({required this.cook});final Cook cook;@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(16),border:Border.all(color:context.borderColor)),child:Row(children:[CircleAvatar(backgroundImage:NetworkImage(cook.avatarUrl)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(cook.name.of(Localizations.localeOf(context)),style:const TextStyle(fontWeight:FontWeight.w800)),Text(cook.neighborhood.of(Localizations.localeOf(context)),style:TextStyle(color:context.mutedColor,fontSize:12))])),if(cook.verified)Icon(Icons.verified,color:context.successColor)]));}
+class OrderTile extends ConsumerWidget{
+ const OrderTile({required this.order,this.cookMode=false});final Order order;final bool cookMode;
+ @override Widget build(BuildContext context,WidgetRef ref){
+  return InkWell(borderRadius:BorderRadius.circular(17),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>OrderDetailPage(orderId:order.id))),child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(17),border:Border.all(color:context.borderColor)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Row(children:[Expanded(child:Text('Order #'+order.code,style:const TextStyle(fontWeight:FontWeight.w900))),Text(order.status.name,style:TextStyle(color:context.tileBlue,fontWeight:FontWeight.w800))]),
+   const SizedBox(height:8),Text(order.items.map((i)=>i.qty.toString()+' × '+i.title.of(Localizations.localeOf(context))).join(' · '),maxLines:2,overflow:TextOverflow.ellipsis),
+   const SizedBox(height:8),Row(children:[Text(order.total.toString()+' MAD',style:TextStyle(color:context.inkPrimary,fontWeight:FontWeight.w900)),const Spacer(),Text(order.fulfillment==Fulfillment.delivery?'Delivery':'Pickup',style:TextStyle(color:context.mutedColor,fontSize:12)),const SizedBox(width:5),Icon(Icons.chevron_right,color:context.mutedColor,size:18)]),
+   if(cookMode&&order.status.isActive)...[const SizedBox(height:10),Row(children:[if(order.status==OrderStatus.requested)Expanded(child:OutlinedButton(onPressed:()=>ref.read(ordersProvider.notifier).decline(order.id),child:Text(tr(context,'Decline','Refuser','رفض')))),if(order.status==OrderStatus.requested)const SizedBox(width:8),Expanded(child:ElevatedButton(onPressed:()=>ref.read(ordersProvider.notifier).advance(order.id),child:Text(nextStatus(context,order.status))))]) ]
+   else if(!cookMode&&order.status==OrderStatus.requested)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>ref.read(ordersProvider.notifier).cancelByBuyer(order.id),child:Text(tr(context,'Cancel request','Annuler','إلغاء الطلب'))))
+   else if(!cookMode&&order.status==OrderStatus.completed&&order.rating==null)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>rateDialog(context,ref,order.id),child:Text(tr(context,'Rate this cook','Évaluer','قيم الطباخة'))))
+  ])));
+ }
+}
+class OrderDetailPage extends ConsumerWidget{
+ const OrderDetailPage({required this.orderId});final String orderId;
+ @override Widget build(BuildContext context,WidgetRef ref){
+  final order=ref.watch(orderByIdProvider(orderId));
+  if(order==null)return Scaffold(appBar:AppBar(),body:EmptyView(title:tr(context,'Order not found','Commande introuvable','الطلب ما لقايناهش'),subtitle:'',icon:Icons.receipt_long));
+  return Scaffold(appBar:AppBar(title:Text(tr(context,'Order details','Détails de la commande','تفاصيل الطلب'))),body:ListView(padding:const EdgeInsets.all(20),children:[
+   Text('K-'+order.code,style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w900)),
+   const SizedBox(height:6),Text(order.status.name.toUpperCase(),style:TextStyle(color:context.tileBlue,fontWeight:FontWeight.w900,letterSpacing:1)),
+   const SizedBox(height:20),Text(tr(context,'Your items','Vos articles','الأطباق ديالك'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
+   const SizedBox(height:10),...order.items.map((item)=>ListTile(contentPadding:EdgeInsets.zero,title:Text(item.title.of(Localizations.localeOf(context))),subtitle:Text('Qty: '+item.qty.toString()),trailing:Text(item.lineTotal.toString()+' MAD',style:const TextStyle(fontWeight:FontWeight.w800)))),
+   const Divider(height:28),InfoLine(icon:Icons.payments_outlined,label:tr(context,'Total','Total','المجموع'),value:order.total.toString()+' MAD'),
+   InfoLine(icon:Icons.delivery_dining_outlined,label:tr(context,'Fulfilment','Mode de retrait','طريقة الاستلام'),value:order.fulfillment==Fulfillment.delivery?tr(context,'Delivery','Livraison','توصيل'):tr(context,'Pickup','À emporter','استلام')),
+   const SizedBox(height:22),Text(tr(context,'Order progress','Suivi de commande','تتبع الطلب'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
+   const SizedBox(height:12),...order.history.map((event)=>Padding(padding:const EdgeInsets.only(bottom:14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.check_circle_rounded,color:context.successColor),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(event.status.name,style:const TextStyle(fontWeight:FontWeight.w800)),Text(event.at.toLocal().toString().substring(0,16),style:TextStyle(color:context.mutedColor,fontSize:12))]))]))),
+   if(order.status==OrderStatus.completed&&order.rating==null)SizedBox(width:double.infinity,child:ElevatedButton(onPressed:()=>rateDialog(context,ref,order.id),child:Text(tr(context,'Rate this cook','Évaluer la cuisinière','قيم الطباخة')))),
+  ]));
+ }
+}
+String nextStatus(BuildContext c,OrderStatus s){switch(s){case OrderStatus.requested:return tr(c,'Accept order','Accepter','قبول الطلب');case OrderStatus.accepted:return tr(c,'Start preparing','Commencer','بدا التحضير');case OrderStatus.preparing:return tr(c,'Mark ready','Marquer prête','علم أنه واجد');case OrderStatus.ready:return tr(c,'Complete','Terminer','كمل');default:return tr(c,'Update','Mettre à jour','تحديث');}}
+class PageFrame extends StatelessWidget{const PageFrame({required this.title,required this.child,this.fab});final String title;final Widget child;final Widget? fab;@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,style:const TextStyle(fontWeight:FontWeight.w900))),body:child,floatingActionButton:fab);}
+class SectionTitle extends StatelessWidget{const SectionTitle({required this.title,required this.action,required this.onTap});final String title,action;final VoidCallback onTap;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.fromLTRB(20,23,20,11),child:Row(children:[Expanded(child:Text(title,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900))),if(action.isNotEmpty)TextButton(onPressed:onTap,child:Text(action))]));}
+class InfoLine extends StatelessWidget{const InfoLine({required this.icon,required this.label,required this.value});final IconData icon;final String label,value;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Row(children:[Icon(icon,color:context.tileBlue),const SizedBox(width:12),Expanded(child:Text(label)),Text(value,style:const TextStyle(fontWeight:FontWeight.w800))]));}
+class QuantityStepper extends StatelessWidget{const QuantityStepper({required this.value,required this.onChanged});final int value;final ValueChanged<int> onChanged;@override Widget build(BuildContext context)=>Container(decoration:BoxDecoration(color:context.softFill,borderRadius:BorderRadius.circular(14)),child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(onPressed:value>1?()=>onChanged(value-1):null,icon:const Icon(Icons.remove),visualDensity:VisualDensity.compact),Text(value.toString(),style:const TextStyle(fontWeight:FontWeight.w900)),IconButton(onPressed:value<20?()=>onChanged(value+1):null,icon:const Icon(Icons.add),visualDensity:VisualDensity.compact)]));}
+class Stat extends StatelessWidget{const Stat({required this.value,required this.label});final String value,label;@override Widget build(BuildContext context)=>Expanded(child:Column(children:[Text(value,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),Text(label,style:TextStyle(color:context.mutedColor,fontSize:11))]));}
+class Metric extends StatelessWidget{const Metric({required this.label,required this.value,required this.icon});final String label,value;final IconData icon;@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:context.cardColor,borderRadius:BorderRadius.circular(17),border:Border.all(color:context.borderColor)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Icon(icon,color:context.tileBlue),Text(value,style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),Text(label,style:TextStyle(color:context.mutedColor,fontSize:11))]));}
+class SettingTile extends StatelessWidget{const SettingTile({required this.icon,required this.title,required this.onTap,this.subtitle});final IconData icon;final String title;final String? subtitle;final VoidCallback onTap;@override Widget build(BuildContext context)=>ListTile(contentPadding:EdgeInsets.zero,leading:Container(width:42,height:42,decoration:BoxDecoration(color:context.softFill,borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:context.tileBlue)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:subtitle==null?null:Text(subtitle!,style:TextStyle(color:context.mutedColor,fontSize:12)),trailing:const Icon(Icons.chevron_right),onTap:onTap);}
+class GroupLabel extends StatelessWidget{const GroupLabel(this.label);final String label;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(bottom:7,top:4),child:Text(label,style:TextStyle(color:context.mutedColor,fontWeight:FontWeight.w900,fontSize:11,letterSpacing:1)));}
+class EmptyView extends StatelessWidget{const EmptyView({required this.title,required this.subtitle,required this.icon});final String title,subtitle;final IconData icon;@override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(30),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:90,height:90,decoration:BoxDecoration(color:context.softFill,shape:BoxShape.circle),child:Icon(icon,size:38,color:context.tileBlue)),const SizedBox(height:18),Text(title,textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(subtitle,textAlign:TextAlign.center,style:TextStyle(color:context.mutedColor,height:1.5))])));}
+class LoadingView extends StatelessWidget{const LoadingView();@override Widget build(BuildContext context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const CircularProgressIndicator(),const SizedBox(height:14),Text(tr(context,'Preparing your table…','On prépare votre table…','كنوجدو ليك الطابلة…'))]));}
+class RetryView extends StatelessWidget{const RetryView({required this.onRetry});final VoidCallback onRetry;@override Widget build(BuildContext context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_rounded,size:44),Text(tr(context,'Could not load the menu','Impossible de charger le menu','ما قدرناش نحملو القائمة')),ElevatedButton(onPressed:onRetry,child:Text(tr(context,'Try again','Réessayer','عاود حاول')))]));}
+void signIn(BuildContext context,WidgetRef ref){final phone=TextEditingController(text:'+212 ');showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(tr(context,'Welcome back','Bienvenue','مرحبا برجوعك')),content:TextField(controller:phone,keyboardType:TextInputType.phone,decoration:InputDecoration(labelText:tr(context,'Phone number','Numéro de téléphone','رقم الهاتف'))),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Cancel','Annuler','إلغاء'))),ElevatedButton(onPressed:(){ref.read(sessionProvider.notifier).signIn(phone.text);Navigator.pop(d);},child:Text(tr(context,'Continue','Continuer','متابعة')))]));}
+void languageSheet(BuildContext context,WidgetRef ref)=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(s)=>Column(mainAxisSize:MainAxisSize.min,children:[for(final l in const [('English','en'),('Français','fr'),('العربية','ar')])ListTile(title:Text(l.$1),onTap:(){ref.read(localeProvider.notifier).setLocale(Locale(l.$2));Navigator.pop(s);})]));
+void themeSheet(BuildContext context,WidgetRef ref)=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(s)=>Column(mainAxisSize:MainAxisSize.min,children:[for(final m in ThemeMode.values)ListTile(title:Text(m.name),onTap:(){ref.read(themeModeProvider.notifier).setThemeMode(m);Navigator.pop(s);})]));
+void cookApplication(BuildContext context,WidgetRef ref){final name=TextEditingController(text:'Salma');final area=TextEditingController(text:'Maarif, Casablanca');showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(tr(context,'Become a cook','Devenir cuisinière','ولي طباخة')),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:InputDecoration(labelText:tr(context,'Your name','Votre nom','الاسم'))),TextField(controller:area,decoration:InputDecoration(labelText:tr(context,'Neighborhood','Quartier','الحي')))]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Cancel','Annuler','إلغاء'))),ElevatedButton(onPressed:(){ref.read(sessionProvider.notifier).submitCookApplication(name:name.text,neighborhood:area.text);Navigator.pop(d);},child:Text(tr(context,'Submit','Envoyer','صيفط')))]));}
+void showInfo(BuildContext context,String title,String body)=>showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(title),content:Text(body),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const Text('OK'))]));
+void rateDialog(BuildContext context,WidgetRef ref,String id){int stars=5;showDialog<void>(context:context,builder:(d)=>StatefulBuilder(builder:(c,set)=>AlertDialog(title:Text(tr(c,'How was the food?','Comment était le repas ?','كيف جاتك الماكلة؟')),content:Row(mainAxisAlignment:MainAxisAlignment.center,children:List.generate(5,(i)=>IconButton(onPressed:()=>set(()=>stars=i+1),icon:Icon(i<stars?Icons.star:Icons.star_border,color:const Color(0xFFF2A900))))),actions:[ElevatedButton(onPressed:(){ref.read(ordersProvider.notifier).rate(id,stars);Navigator.pop(d);},child:Text(tr(c,'Send rating','Envoyer','صيفط')))])));}
+void showFilters(BuildContext context,WidgetRef ref){final old=ref.read(searchFiltersProvider);int price=old.maxPrice;double rating=old.minRating;bool today=old.availableToday;showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,builder:(s)=>StatefulBuilder(builder:(c,set)=>Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(c,'Refine your search','Affiner la recherche','صفي البحث'),style:Theme.of(c).textTheme.titleLarge),Text(tr(c,'Maximum price','Prix maximum','أقصى ثمن')+' · '+price.toString()+' MAD'),Slider(value:price.toDouble(),min:20,max:120,divisions:20,onChanged:(v)=>set(()=>price=v.round())),Text(tr(c,'Minimum rating','Note minimale','أقل تقييم')),Slider(value:rating,min:0,max:5,divisions:5,onChanged:(v)=>set(()=>rating=v)),SwitchListTile(value:today,title:Text(tr(c,'Available today','Disponible aujourd’hui','متوفر اليوم')),onChanged:(v)=>set(()=>today=v)),Row(children:[Expanded(child:OutlinedButton(onPressed:(){ref.read(searchFiltersProvider.notifier).reset();Navigator.pop(s);},child:Text(tr(c,'Reset','Réinitialiser','إعادة')))),const SizedBox(width:10),Expanded(child:ElevatedButton(onPressed:(){ref.read(searchFiltersProvider.notifier).set(old.copyWith(maxPrice:price,minRating:rating,availableToday:today));Navigator.pop(s);},child:Text(tr(c,'Apply','Appliquer','طبق'))))])]))));}
+void dishEditor(BuildContext context,WidgetRef ref,{Dish? existing}){final title=TextEditingController(text:existing?.title.en??'');final desc=TextEditingController(text:existing?.description.en??'');final price=TextEditingController(text:(existing?.price??35).toString());showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,builder:(s)=>Padding(padding:EdgeInsets.fromLTRB(20,12,20,MediaQuery.viewInsetsOf(context).bottom+24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(existing==null?tr(context,'Add a dish','Ajouter un plat','زيد طبق'):tr(context,'Edit dish','Modifier le plat','بدل الطبق'),style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:12),TextField(controller:title,decoration:InputDecoration(labelText:tr(context,'Dish name','Nom du plat','اسم الطبق'))),const SizedBox(height:9),TextField(controller:desc,decoration:InputDecoration(labelText:tr(context,'Description','Description','الوصف'))),const SizedBox(height:9),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Price (MAD)')),const SizedBox(height:14),SizedBox(width:double.infinity,child:ElevatedButton(onPressed:(){final old=existing;ref.read(studioDishesProvider.notifier).upsert(Dish(id:old?.id??ref.read(studioDishesProvider.notifier).newId(),cookId:'cook_me',title:LocalizedText(title.text,title.text,title.text),description:LocalizedText(desc.text,desc.text,desc.text),ingredients:old?.ingredients??const LocalizedText.same('Homemade ingredients'),photos:old?.photos??const [],price:int.tryParse(price.text)??35,portions:old?.portions??2,category:old?.category??DishCategory.ready,prepMinutes:old?.prepMinutes??35,ratingAvg:old?.ratingAvg??5,isNew:old==null));Navigator.pop(s);},child:Text(tr(context,'Save dish','Enregistrer','حفظ الطبق'))))])));}
 
-/// Tap target with the shared press-scale feedback, used for the banner.
-class PressScaleBanner extends StatelessWidget {
-  const PressScaleBanner({super.key, required this.child, required this.onTap});
 
-  final Widget child;
-  final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: child,
-    );
-  }
+
+void showAddressPicker(BuildContext context, WidgetRef ref) {
+  final state = ref.read(deliveryAddressProvider);
+  final label = TextEditingController();
+  final details = TextEditingController();
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (context, setSheet) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr(context, 'Your delivery location', 'Votre adresse de livraison', 'عنوان التوصيل ديالك'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            Text(tr(context, 'Find homemade food within 5 km of your address.', 'Trouvez des plats maison dans un rayon de 5 km.', 'قلب على الماكلة البلدية فحدود 5 كلم من عنوانك.'), style: TextStyle(color: Theme.of(context).hintColor)),
+            const SizedBox(height: 12),
+            ...state.addresses.map((address) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(address.isCurrentLocation ? Icons.my_location : Icons.home_outlined),
+              title: Text(address.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(address.details),
+              trailing: state.selected.id == address.id ? const Icon(Icons.check_circle, color: AppColors.mintGreen) : null,
+              onTap: () { ref.read(deliveryAddressProvider.notifier).select(address.id); Navigator.pop(sheet); },
+            )),
+            const Divider(),
+            Text(tr(context, 'Search radius', 'Rayon de recherche', 'نطاق البحث'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Slider(
+              value: state.radiusKm,
+              min: 1,
+              max: 10,
+              divisions: 9,
+              label: '${state.radiusKm.round()} km',
+              onChanged: (value) => setSheet(() => ref.read(deliveryAddressProvider.notifier).setRadius(value)),
+            ),
+            Text('${state.radiusKm.round()} km', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            TextField(controller: label, decoration: InputDecoration(labelText: tr(context, 'Address name (Home, Work...)', 'Nom (Maison, Travail...)', 'اسم العنوان (الدار، الخدمة...)'))),
+            const SizedBox(height: 8),
+            TextField(controller: details, decoration: InputDecoration(labelText: tr(context, 'Street, building, floor, instructions', 'Rue, immeuble, étage, instructions', 'الزنقة، العمارة، الطابق، تعليمات التوصيل')), minLines: 1, maxLines: 2),
+            const SizedBox(height: 14),
+            SizedBox(width: double.infinity, child: ElevatedButton.icon(
+              onPressed: () {
+                if (label.text.trim().isEmpty || details.text.trim().isEmpty) return;
+                ref.read(deliveryAddressProvider.notifier).add(label: label.text.trim(), details: details.text.trim());
+                Navigator.pop(sheet);
+              },
+              icon: const Icon(Icons.add_location_alt_outlined),
+              label: Text(tr(context, 'Save address', 'Enregistrer l’adresse', 'حفظ العنوان')),
+            )),
+          ],
+        ),
+      ),
+    ),
+  );
 }
