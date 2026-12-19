@@ -18,7 +18,7 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         && request.resource.data.cookStatus == resource.data.cookStatus
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'photoUrl', 'defaultAddress', 'locale', 'updatedAt']);
+          .hasOnly(['displayName', 'photoUrl', 'phoneNumber', 'defaultAddress', 'locale', 'updatedAt']);
       allow delete: if false;
     }
 
