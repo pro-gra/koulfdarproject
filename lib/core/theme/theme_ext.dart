@@ -29,7 +29,7 @@ extension ThemeContextX on BuildContext {
   Color get inkPrimary => isDark ? AppColors.darkPrimary : AppColors.primaryInk;
 
   /// Zellige blue (ornament, tiles).
-  Color get tileBlue => isDark ? AppColors.darkMajorelle : AppColors.majorelle;
+  Color get tileBlue => isDark ? AppColors.darkPrimary : AppColors.primary;
 
   /// Saffron accent.
   Color get saffron => isDark ? AppColors.darkAccent : AppColors.accent;
