@@ -6,7 +6,7 @@ final NotifierProvider<LocaleController, Locale?> localeProvider =
 
 class LocaleController extends Notifier<Locale?> {
   @override
-  Locale? build() => const Locale('en');
+  Locale? build() => const Locale('ar');
 
   void setLocale(Locale locale) {
     state = locale;
