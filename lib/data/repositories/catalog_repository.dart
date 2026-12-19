@@ -60,6 +60,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
     final cooks = <Cook>[];
     for (final doc in cookQuery.docs) {
       final cook = _cookFromDoc(doc);
+      if (cook.isPaused) continue;
       final distance = _distanceKm(latitude, longitude, cook.latitude, cook.longitude);
       if (latitude != null && longitude != null) {
         if (distance == null || distance > radiusKm) continue;
