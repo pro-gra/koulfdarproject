@@ -107,7 +107,7 @@ class FirestoreOrderRepository {
         throw StateError('Only the buyer can rate a completed order.');
       }
       transaction.update(ref, {
-        'rating': stars.clamp(1, 5),
+        'rating': stars.clamp(1, 5).toInt(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
