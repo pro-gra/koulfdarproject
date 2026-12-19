@@ -2,5 +2,141 @@
   "@@locale": "en",
   "appName": "Koulfdar",
   "appTagline": "Homemade food, made with heart.",
-  "foundationReady": "Your Koulfdar experience starts here"
+  "foundationReady": "Your Koulfdar experience starts here",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "save": "Save",
+  "done": "Done",
+  "next": "Next",
+  "back": "Back",
+  "skip": "Skip",
+  "retry": "Try again",
+  "close": "Close",
+  "confirm": "Confirm",
+  "delete": "Delete",
+  "edit": "Edit",
+  "share": "Share",
+  "report": "Report",
+  "seeAll": "See all",
+  "search": "Search",
+  "loading": "Loading…",
+  "apply": "Apply",
+  "reset": "Reset",
+  "add": "Add",
+  "remove": "Remove",
+  "yes": "Yes",
+  "no": "No",
+  "optional": "Optional",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied",
+  "dayToday": "Today",
+  "dayTomorrow": "Tomorrow",
+  "navHome": "Home",
+  "navSearch": "Explore",
+  "navOrders": "Orders",
+  "navSaved": "Saved",
+  "navProfile": "Profile",
+  "navToday": "Today",
+  "navDishes": "Dishes",
+  "navEarnings": "Earnings",
+  "priceMad": "{amount} MAD",
+  "@priceMad": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesShort": "{count} min",
+  "@minutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "kmAway": "{distance} km",
+  "@kmAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "servesCount": "Serves {count}",
+  "@servesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "itemsCount": "{count} items",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "leftCount": "{count} left",
+  "@leftCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingCount": "({count})",
+  "@ratingCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "catAll": "All",
+  "catCouscous": "Couscous",
+  "catTajine": "Tajine",
+  "catSoups": "Soups",
+  "catPastries": "Pastries",
+  "catSweets": "Sweets",
+  "catDrinks": "Drinks",
+  "catReady": "Ready to eat",
+  "tagVegetarian": "Vegetarian",
+  "tagVegan": "Vegan",
+  "tagNuts": "Contains nuts",
+  "tagGluten": "Contains gluten",
+  "tagDairy": "Contains dairy",
+  "tagEggs": "Contains eggs",
+  "tagSpicy": "Spicy",
+  "fulfillPickup": "Pickup",
+  "fulfillDelivery": "Delivery",
+  "statusRequested": "Requested",
+  "statusAccepted": "Accepted",
+  "statusDeclined": "Declined",
+  "statusPreparing": "Preparing",
+  "statusReady": "Ready",
+  "statusCompleted": "Completed",
+  "statusCancelledByBuyer": "Cancelled by you",
+  "statusCancelledByCook": "Cancelled by the cook",
+  "errorTitle": "Something went wrong",
+  "errorBody": "We could not load this. Check your connection and try again.",
+  "emptyTitle": "Nothing here yet",
+  "semBack": "Go back",
+  "semClose": "Close",
+  "semFavorite": "Save to favorites",
+  "semUnfavorite": "Remove from favorites",
+  "semDecrease": "Decrease quantity",
+  "semIncrease": "Increase quantity",
+  "semRating": "Rated {rating} out of 5",
+  "@semRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "semVerified": "Verified cook",
+  "semNotifications": "Notifications"
 }

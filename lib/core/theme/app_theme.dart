@@ -2,24 +2,25 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 import 'app_radii.dart';
-import 'app_shadows.dart';
 import 'app_typography.dart';
 
 abstract final class AppTheme {
-  static ThemeData get light => _buildLight();
-  static ThemeData get dark => _buildDark();
+  static ThemeData light(Locale? locale) => _buildLight(_isArabic(locale));
+  static ThemeData dark(Locale? locale) => _buildDark(_isArabic(locale));
 
-  static ThemeData _buildLight() {
+  static bool _isArabic(Locale? locale) => locale?.languageCode == 'ar';
+
+  static ThemeData _buildLight(bool arabic) {
     const ColorScheme scheme = ColorScheme(
       brightness: Brightness.light,
       primary: AppColors.primary,
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFFE5E9FF),
-      onPrimaryContainer: Color(0xFF17266F),
-      secondary: AppColors.terracotta,
+      primaryContainer: Color(0xFFFFE3D1),
+      onPrimaryContainer: Color(0xFF5A2208),
+      secondary: AppColors.majorelle,
       onSecondary: Colors.white,
-      secondaryContainer: Color(0xFFF8E1D7),
-      onSecondaryContainer: Color(0xFF713018),
+      secondaryContainer: AppColors.majorelleSoft,
+      onSecondaryContainer: Color(0xFF17266F),
       tertiary: AppColors.success,
       onTertiary: Colors.white,
       tertiaryContainer: Color(0xFFDDF2E9),
@@ -33,41 +34,35 @@ abstract final class AppTheme {
       surfaceContainerHighest: AppColors.sand,
       onSurfaceVariant: AppColors.muted,
       outline: AppColors.lightOutline,
-      outlineVariant: Color(0xFFECE3D5),
+      outlineVariant: AppColors.lightBorder,
       shadow: Color(0x1F17130F),
       scrim: Color(0x66000000),
       inverseSurface: AppColors.charcoal,
       onInverseSurface: AppColors.cream,
-      inversePrimary: Color(0xFFB8C2FF),
+      inversePrimary: AppColors.darkPrimary,
       surfaceTint: AppColors.primary,
     );
 
-    return _baseTheme(scheme, AppColors.charcoal, AppColors.cream).copyWith(
-      scaffoldBackgroundColor: AppColors.cream,
-      cardTheme: CardThemeData(
-        color: const Color(0xFFFFFCF6),
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.card),
-          side: const BorderSide(color: Color(0xFFECE3D5)),
-        ),
-        margin: EdgeInsets.zero,
-      ),
+    return _baseTheme(
+      scheme,
+      AppColors.charcoal,
+      AppColors.cream,
+      AppColors.lightCard,
+      arabic,
     );
   }
 
-  static ThemeData _buildDark() {
+  static ThemeData _buildDark(bool arabic) {
     const ColorScheme scheme = ColorScheme(
       brightness: Brightness.dark,
       primary: AppColors.darkPrimary,
-      onPrimary: Color(0xFF17215F),
-      primaryContainer: Color(0xFF293568),
-      onPrimaryContainer: Color(0xFFE1E5FF),
-      secondary: AppColors.darkTerracotta,
-      onSecondary: Color(0xFF451B0D),
-      secondaryContainer: Color(0xFF633421),
-      onSecondaryContainer: Color(0xFFFFDBCC),
+      onPrimary: Color(0xFF3B1500),
+      primaryContainer: Color(0xFF6B2E10),
+      onPrimaryContainer: Color(0xFFFFDCC8),
+      secondary: AppColors.darkMajorelle,
+      onSecondary: Color(0xFF111A55),
+      secondaryContainer: Color(0xFF293568),
+      onSecondaryContainer: Color(0xFFE1E5FF),
       tertiary: AppColors.darkSuccess,
       onTertiary: Color(0xFF073B2A),
       tertiaryContainer: Color(0xFF15513D),
@@ -81,7 +76,7 @@ abstract final class AppTheme {
       surfaceContainerHighest: AppColors.darkSurfaceElevated,
       onSurfaceVariant: AppColors.darkMuted,
       outline: AppColors.darkOutline,
-      outlineVariant: Color(0xFF343746),
+      outlineVariant: AppColors.darkBorder,
       shadow: Colors.black,
       scrim: Colors.black87,
       inverseSurface: AppColors.darkText,
@@ -90,19 +85,12 @@ abstract final class AppTheme {
       surfaceTint: AppColors.darkPrimary,
     );
 
-    return _baseTheme(scheme, AppColors.darkText, AppColors.darkBackground)
-        .copyWith(
-      scaffoldBackgroundColor: AppColors.darkBackground,
-      cardTheme: CardThemeData(
-        color: AppColors.darkSurface,
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.card),
-          side: const BorderSide(color: AppColors.darkOutline),
-        ),
-        margin: EdgeInsets.zero,
-      ),
+    return _baseTheme(
+      scheme,
+      AppColors.darkText,
+      AppColors.darkBackground,
+      AppColors.darkSurface,
+      arabic,
     );
   }
 
@@ -110,8 +98,13 @@ abstract final class AppTheme {
     ColorScheme scheme,
     Color textColor,
     Color backgroundColor,
+    Color cardColor,
+    bool arabic,
   ) {
-    final TextTheme typography = AppTypography.textTheme(textColor);
+    final TextTheme typography = AppTypography.textTheme(
+      textColor,
+      arabic: arabic,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -171,7 +164,8 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         hintStyle: typography.bodyMedium?.copyWith(
           color: scheme.onSurfaceVariant,
         ),
@@ -190,6 +184,10 @@ abstract final class AppTheme {
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
           borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderSide: BorderSide(color: scheme.error, width: 1.6),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -210,8 +208,8 @@ abstract final class AppTheme {
         space: 1,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surface,
-        modalBackgroundColor: scheme.surface,
+        backgroundColor: backgroundColor,
+        modalBackgroundColor: backgroundColor,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
@@ -221,7 +219,7 @@ abstract final class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: backgroundColor,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.featured),
@@ -239,16 +237,35 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadii.md),
         ),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? scheme.onPrimary
+              : scheme.outline,
+        ),
+        trackColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.surfaceContainerHighest,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? Colors.transparent
+              : scheme.outline,
+        ),
+      ),
       iconTheme: IconThemeData(color: scheme.onSurfaceVariant),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: scheme.primary,
         linearTrackColor: scheme.primary.withValues(alpha: 0.14),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surface,
+        color: cardColor,
         elevation: 0,
+        shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.card),
+          side: BorderSide(color: scheme.outlineVariant),
         ),
         margin: EdgeInsets.zero,
       ),

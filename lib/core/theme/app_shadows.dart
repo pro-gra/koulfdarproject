@@ -9,6 +9,14 @@ abstract final class AppShadows {
     ),
   ];
 
+  static const List<BoxShadow> soft = <BoxShadow>[
+    BoxShadow(
+      color: Color(0x0D17130F),
+      blurRadius: 12,
+      offset: Offset(0, 4),
+    ),
+  ];
+
   static const List<BoxShadow> floating = <BoxShadow>[
     BoxShadow(
       color: Color(0x1A17130F),

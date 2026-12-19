@@ -1,30 +1,48 @@
 import 'package:flutter/material.dart';
 
+/// Brand palette. Warm Moroccan craft: burnt orange + saffron for appetite,
+/// Majorelle blue as the zellige/ornament accent, cream and sand neutrals.
 abstract final class AppColors {
-  static const Color primary = Color(0xFFC65A24);
+  // Brand
+  static const Color primary = Color(0xFFBF5320);
+  // Slightly deeper tone for primary-coloured *text* (prices, links) on cream.
+  static const Color primaryInk = Color(0xFFA9461A);
   static const Color accent = Color(0xFFF2A541);
   static const Color terracotta = Color(0xFFA84420);
   static const Color success = Color(0xFF2E8B6E);
 
+  // Moroccan blue, used for ornament, tiles and the seasonal banner.
+  static const Color majorelle = Color(0xFF2B3FA8);
+  static const Color majorelleDeep = Color(0xFF1B2A7A);
+  static const Color majorelleSoft = Color(0xFFE5E9FF);
+
+  // Light neutrals
   static const Color cream = Color(0xFFFFF8EF);
   static const Color orangeTint = Color(0xFFFFEAD6);
   static const Color sand = Color(0xFFF1E8D8);
   static const Color sandDeep = Color(0xFFE5D8C2);
   static const Color charcoal = Color(0xFF2A2420);
-  static const Color muted = Color(0xFF746B62);
+  static const Color muted = Color(0xFF6B6259);
+  static const Color lightCard = Color(0xFFFFFCF6);
+  static const Color lightBorder = Color(0xFFECE3D5);
+  static const Color lightOutline = Color(0xFFD9CEBC);
 
+  // Dark neutrals
   static const Color darkBackground = Color(0xFF14161F);
   static const Color darkSurface = Color(0xFF1D202B);
   static const Color darkSurfaceElevated = Color(0xFF262A37);
   static const Color darkText = Color(0xFFF5EEE2);
   static const Color darkMuted = Color(0xFFB8AE9F);
-
-  static const Color lightOutline = Color(0xFFD9CEBC);
   static const Color darkOutline = Color(0xFF454858);
+  static const Color darkBorder = Color(0xFF343746);
 
-  static const Color lightPrimary = primary;
+  // Dark accents (slightly desaturated)
   static const Color darkPrimary = Color(0xFFFFB27D);
   static const Color darkAccent = Color(0xFFFFC078);
   static const Color darkTerracotta = Color(0xFFE18A69);
   static const Color darkSuccess = Color(0xFF70C6A5);
+  static const Color darkMajorelle = Color(0xFF9AA8FF);
+
+  // Convenience alias kept for older code.
+  static const Color lightPrimary = primary;
 }

@@ -9,4 +9,13 @@ abstract final class AppSpacing {
   static const double xxxl = 40;
   static const double section = 48;
   static const double page = 64;
+
+  /// Horizontal page gutter used by every screen.
+  static const double gutter = 20;
+
+  /// Bottom space reserved so content clears the floating navigation bar.
+  static const double navClearance = 112;
+
+  /// Minimum accessible tap target.
+  static const double tapTarget = 48;
 }

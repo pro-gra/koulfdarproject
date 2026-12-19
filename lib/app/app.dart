@@ -18,8 +18,8 @@ class KoulfdarApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Koulfdar',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.light(locale),
+      darkTheme: AppTheme.dark(locale),
       themeMode: themeMode,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
