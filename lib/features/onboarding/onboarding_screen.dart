@@ -62,6 +62,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       (l10n.onbTitle3, l10n.onbBody3),
     ];
     final bool last = _index == _pages - 1;
+    final language = Localizations.localeOf(context).languageCode;
+    final guestLabel = language == 'ar' ? 'تصفح كضيف' : language == 'fr' ? 'Explorer en invité' : 'Explore as guest';
+    final accountLabel = language == 'ar' ? 'دخول أو إنشاء حساب' : language == 'fr' ? 'Se connecter ou créer un compte' : 'Sign in or create an account';
 
     return Scaffold(
       body: SafeArea(
@@ -126,14 +129,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 20),
                   AppButton(
-                    label: last ? 'Explore as guest' : l10n.next,
+                    label: last ? guestLabel : l10n.next,
                     onPressed: _next,
                     icon: last ? Icons.explore_rounded : Icons.arrow_forward_rounded,
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _createAccount,
-                    child: const Text('Sign in or create an account'),
+                    child: Text(accountLabel),
                   ),
                 ],
               ),
