@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/session.dart';
 
@@ -7,7 +8,15 @@ final NotifierProvider<SessionController, Session> sessionProvider =
 
 class SessionController extends Notifier<Session> {
   @override
-  Session build() => const Session();
+  Session build() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return const Session();
+    return Session(
+      signedIn: true,
+      phone: user.phoneNumber ?? '',
+      name: user.displayName ?? '',
+    );
+  }
 
   void signIn(String phone) {
     state = state.copyWith(
@@ -17,7 +26,10 @@ class SessionController extends Notifier<Session> {
     );
   }
 
-  void signOut() => state = const Session();
+  Future<void> signOut() async {
+    await FirebaseAuth.instance.signOut();
+    state = const Session();
+  }
 
   void submitCookApplication({
     required String name,
