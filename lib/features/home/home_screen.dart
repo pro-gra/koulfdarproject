@@ -814,7 +814,7 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
                     final amount = int.tryParse(price.text.trim());
                     if (title.text.trim().isEmpty || amount == null || amount <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(tr(context, 'Enter a dish name and a valid price.', 'Saisissez un nom et un prix valide.', 'دخل اسم الطبق وثمن صحيح.')),
+                        SnackBar(content: Text(tr(context, 'Enter a dish name and a valid price.', 'Saisissez un nom et un prix valide.', 'دخل اسم الطبق وثمن صحيح.'))),
                       );
                       return;
                     }
