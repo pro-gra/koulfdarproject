@@ -49,3 +49,14 @@ The project currently uses mock repositories and in-memory state. Authentication
 ## Main development branch
 
 The clean development branch is `koulfdar-main`, based on the original architecture commit `39ad016`. Existing branches are preserved while this branch is validated.
+
+
+## Image attribution
+
+The buyer home hero uses “Moroccan tajine.jpg” by Yanygin Maxim (Gekseek), sourced from Wikimedia Commons:
+https://commons.wikimedia.org/wiki/File:Moroccan_tajine.jpg
+
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The photograph is loaded from Wikimedia Commons at runtime. If it is adapted or redistributed as part of this project, the same or a compatible share-alike licence and attribution must be retained.
