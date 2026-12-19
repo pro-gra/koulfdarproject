@@ -21,6 +21,8 @@ class Cook {
     this.deliveryFee = 10,
     this.responseMinutes = 15,
     this.distanceKm = 1,
+    this.latitude,
+    this.longitude,
     this.isPaused = false,
   });
 
@@ -44,6 +46,8 @@ class Cook {
 
   /// Approximate distance from the buyer (never an exact address).
   final double distanceKm;
+  final double? latitude;
+  final double? longitude;
   final bool isPaused;
 
   int get yearsCooking =>
@@ -61,6 +65,7 @@ class Cook {
     double? ratingAvg,
     int? ratingCount,
     int? ordersCompleted,
+    double? distanceKm,
   }) {
     return Cook(
       id: id,
@@ -78,7 +83,9 @@ class Cook {
       offersDelivery: offersDelivery ?? this.offersDelivery,
       deliveryFee: deliveryFee,
       responseMinutes: responseMinutes,
-      distanceKm: distanceKm,
+      distanceKm: distanceKm ?? this.distanceKm,
+      latitude: latitude,
+      longitude: longitude,
       isPaused: isPaused ?? this.isPaused,
     );
   }
