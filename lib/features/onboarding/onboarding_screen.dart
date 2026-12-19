@@ -32,9 +32,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
-  void _finish() {
-    ref.read(onboardingSeenProvider.notifier).set(true);
-    context.go('/login');
+  Future<void> _finish() async {
+    await ref.read(onboardingSeenProvider.notifier).set(true);
+    if (mounted) context.go('/b/home');
+  }
+
+  Future<void> _createAccount() async {
+    await ref.read(onboardingSeenProvider.notifier).set(true);
+    if (mounted) context.go('/login');
   }
 
   void _next() {
@@ -121,9 +126,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 20),
                   AppButton(
-                    label: last ? l10n.onbGetStarted : l10n.next,
+                    label: last ? 'Explore as guest' : l10n.next,
                     onPressed: _next,
-                    icon: last ? null : Icons.arrow_forward_rounded,
+                    icon: last ? Icons.explore_rounded : Icons.arrow_forward_rounded,
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _createAccount,
+                    child: const Text('Sign in or create an account'),
                   ),
                 ],
               ),
