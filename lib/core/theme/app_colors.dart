@@ -9,10 +9,10 @@ abstract final class AppColors {
   static const Color primaryInk = Color(0xFF9F3F2D);
   static const Color accent = Color(0xFFEAA94E);
   static const Color terracotta = Color(0xFFC8553D);\n  static const Color paprika = Color(0xFFE1B339);\n  static const Color mintGreen = Color(0xFF6DAD7A);
-  static const Color success = mintGreen;
+  static const Color success = Color(0xFF6DAD7A);
 
   // Moroccan blue, used for ornament, tiles and the seasonal banner.
-  static const Color majorelle = paprika;
+  static const Color majorelle = Color(0xFFE1B339);
   static const Color majorelleDeep = Color(0xFF9A7620);
   static const Color majorelleSoft = Color(0xFFFFF1CF);
 
