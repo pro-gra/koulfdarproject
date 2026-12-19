@@ -1,10 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/utils/localized_text.dart';
 import '../models/cook.dart';
 import '../models/order.dart';
-import 'cart_providers.dart';
+import '../providers/cart_providers.dart';
 
 class FirestoreOrderRepository {
   FirestoreOrderRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
@@ -145,8 +145,12 @@ class FirestoreOrderRepository {
       _fromMap(doc.id, doc.data());
 
   Order _fromMap(String id, Map<String, dynamic> data) {
-    final requested = data['requestedTime'];
-    final created = data['createdAt'];
+    final Timestamp? requested = data['requestedTime'] is Timestamp
+        ? data['requestedTime'] as Timestamp
+        : null;
+    final Timestamp? created = data['createdAt'] is Timestamp
+        ? data['createdAt'] as Timestamp
+        : null;
     final items = (data['items'] as List? ?? []).whereType<Map>().map((raw) {
       return OrderItem(
         dishId: raw['dishId'] as String? ?? '',
@@ -157,10 +161,11 @@ class FirestoreOrderRepository {
       );
     }).toList();
     final history = (data['history'] as List? ?? []).whereType<Map>().map((raw) {
-      final at = raw['at'];
+      final rawAt = raw['at'];
+      final DateTime eventDate = rawAt is Timestamp ? rawAt.toDate() : DateTime.now();
       return OrderEvent(
         status: _status(raw['status']),
-        at: at is Timestamp ? at.toDate() : DateTime.now(),
+        at: eventDate,
       );
     }).toList();
     return Order(
@@ -172,9 +177,9 @@ class FirestoreOrderRepository {
       cookAvatar: data['cookAvatar'] as String? ?? '',
       items: items,
       fulfillment: data['fulfillment'] == 'delivery' ? Fulfillment.delivery : Fulfillment.pickup,
-      requestedTime: requested is Timestamp ? requested.toDate() : DateTime.now(),
+      requestedTime: requested?.toDate() ?? DateTime.now(),
       status: _status(data['status']),
-      createdAt: created is Timestamp ? created.toDate() : DateTime.now(),
+      createdAt: created?.toDate() ?? DateTime.now(),
       history: history,
       addressNote: data['addressNote'] as String? ?? '',
       note: data['note'] as String? ?? '',
