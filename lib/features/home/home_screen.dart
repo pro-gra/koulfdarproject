@@ -364,12 +364,19 @@ class ProfilePage extends ConsumerWidget {
             SettingTile(
               icon: Icons.hourglass_top_rounded,
               title: tr(context, 'Cook application under review', 'Candidature en cours', 'طلب الانضمام قيد المراجعة'),
-              subtitle: tr(context, 'We will notify you after the review.', 'Nous vous informerons après examen.', 'غادي نخبروك من بعد المراجعة.'),
-              onTap: () => showInfo(
-                context,
-                tr(context, 'Application received', 'Candidature reçue', 'توصلنا بالطلب'),
-                tr(context, 'Your cook application is being reviewed. You can continue using Koulfdar as a buyer.', 'Votre candidature est en cours de vérification. Vous pouvez continuer comme acheteur.', 'الطلب ديالك كيتراجع. تقدر تبقى تستعمل Koulfdar كمشتري.'),
-              ),
+              subtitle: tr(context, 'Tap to refresh your application status', 'Touchez pour actualiser le statut', 'ضغط باش تحدث حالة الطلب ديالك'),
+              onTap: () async {
+                await ref.read(sessionProvider.notifier).refreshCookStatus();
+                if (!context.mounted) return;
+                final refreshed = ref.read(sessionProvider);
+                showInfo(
+                  context,
+                  tr(context, 'Cook application', 'Candidature cuisine', 'طلب الطباخ'),
+                  refreshed.cookStatus == CookStatus.approved
+                      ? tr(context, 'Your cook profile is approved and published. You can open your studio now.', 'Votre profil cuisinier est approuvé et publié. Vous pouvez ouvrir votre espace.', 'الملف ديال الطباخ تقبل وتنشر. تقدر تحل الاستوديو ديالك.')
+                      : tr(context, 'Your application is still waiting for approval and publication. You can keep browsing as a buyer.', 'Votre candidature attend encore sa validation et sa publication. Vous pouvez continuer comme acheteur.', 'الطلب ديالك باقي كيتسنى القبول والنشر. تقدر تبقى تتصفح كمشتري.'),
+                );
+              },
             )
           else
             SettingTile(
