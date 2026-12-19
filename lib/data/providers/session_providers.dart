@@ -47,6 +47,21 @@ class SessionController extends Notifier<Session> {
     state = state.copyWith(signedIn: true, phone: phone);
   }
 
+  Future<void> refreshCookStatus() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final repository = FirebaseUserRepository();
+    final profile = await repository.getProfile(user.uid);
+    final application = await repository.getCookApplication(user.uid);
+    final cookProfile = await repository.getCookProfile(user.uid);
+    restoreProfile(
+      user: user,
+      profile: profile,
+      application: application,
+      cookProfile: cookProfile,
+    );
+  }
+
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
     state = const Session();
