@@ -1,0 +1,322 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/localization/l10n_ext.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/theme_ext.dart';
+import '../../core/widgets/brand/koulfdar_logo.dart';
+import '../../core/widgets/buttons.dart';
+import '../../core/widgets/inputs.dart';
+import '../../core/widgets/overlays.dart';
+import '../../core/widgets/shapes/arch.dart';
+import '../../core/widgets/shapes/zellige.dart';
+import '../../data/providers/session_providers.dart';
+
+enum _LoginStep { phone, otp }
+
+/// Phone number, then a 6-digit code (mock: any code is accepted).
+///
+/// With [modal] true the screen was pushed from another flow (for example
+/// the cart) and pops with `true` once signed in, `false` for guest.
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key, this.modal = false});
+
+  final bool modal;
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final TextEditingController _phone = TextEditingController();
+  _LoginStep _step = _LoginStep.phone;
+  bool _invalid = false;
+  bool _busy = false;
+  String _code = '';
+  int _seconds = 0;
+  Timer? _timer;
+
+  bool get _validPhone {
+    final String d = _phone.text;
+    return d.length == 9 && '567'.contains(d[0]);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  void _startCountdown() {
+    _timer?.cancel();
+    setState(() => _seconds = 30);
+    _timer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      setState(() => _seconds--);
+      if (_seconds <= 0) {
+        t.cancel();
+      }
+    });
+  }
+
+  Future<void> _sendCode() async {
+    if (!_validPhone) {
+      setState(() => _invalid = true);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _invalid = false;
+      _busy = true;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _step = _LoginStep.otp;
+      _code = '';
+    });
+    _startCountdown();
+  }
+
+  Future<void> _verify() async {
+    if (_code.length != 6 || _busy) {
+      return;
+    }
+    setState(() => _busy = true);
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    if (!mounted) {
+      return;
+    }
+    ref.read(sessionProvider.notifier).signIn('+212${_phone.text}');
+    if (widget.modal) {
+      context.pop(true);
+    } else {
+      context.go('/b/home');
+    }
+  }
+
+  void _guest() {
+    if (widget.modal) {
+      context.pop(false);
+    } else {
+      context.go('/b/home');
+    }
+  }
+
+  void _resend() {
+    _startCountdown();
+    showAppSnack(context, context.l10n.authCodeSent, icon: Icons.sms_rounded);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool otp = _step == _LoginStep.otp;
+
+    Widget leading;
+    if (otp) {
+      leading = AppBackButton(
+        onPressed: () => setState(() {
+          _step = _LoginStep.phone;
+          _busy = false;
+        }),
+      );
+    } else if (widget.modal) {
+      leading = AppIconButton(
+        icon: Icons.close_rounded,
+        semanticLabel: context.l10n.semClose,
+        onPressed: () => context.pop(false),
+      );
+    } else {
+      leading = const SizedBox(width: 48, height: 48);
+    }
+
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: <Widget>[
+                  leading,
+                  const Spacer(),
+                  const KoulfdarWordmark(fontSize: 22),
+                  const Spacer(),
+                  const SizedBox(width: 48),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutter,
+                ),
+                child: AnimatedSwitcher(
+                  duration: context.motion(const Duration(milliseconds: 260)),
+                  child: KeyedSubtree(
+                    key: ValueKey<_LoginStep>(_step),
+                    child: otp ? _otpStep(context) : _phoneStep(context),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _art(BuildContext context, IconData icon) {
+    return Center(
+      child: SizedBox(
+        width: 112,
+        height: 132,
+        child: ArchFrame(
+          ringWidth: 2.5,
+          ringColor: context.saffron,
+          child: ColoredBox(
+            color: context.orangeTint,
+            child: ZelligeBackground(
+              color: context.scheme.primary.withValues(alpha: 0.16),
+              cell: 30,
+              child: Center(
+                child: Icon(icon, size: 44, color: context.scheme.primary),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _phoneStep(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: 20),
+        _art(context, Icons.phone_iphone_rounded),
+        const SizedBox(height: 28),
+        Text(l10n.authPhoneTitle, style: context.text.headlineMedium),
+        const SizedBox(height: 8),
+        Text(
+          l10n.authPhoneBody,
+          style: context.text.bodyMedium?.copyWith(color: context.mutedColor),
+        ),
+        const SizedBox(height: 24),
+        PhoneField(
+          controller: _phone,
+          autofocus: true,
+          errorText: _invalid ? l10n.authPhoneInvalid : null,
+          onChanged: (String _) {
+            if (_invalid) {
+              setState(() => _invalid = false);
+            }
+          },
+          onSubmitted: (String _) => _sendCode(),
+        ),
+        const SizedBox(height: 20),
+        AppButton(
+          label: l10n.authSendCode,
+          loading: _busy,
+          onPressed: _sendCode,
+        ),
+        const SizedBox(height: 8),
+        AppButton(
+          label: l10n.authGuest,
+          variant: AppButtonVariant.ghost,
+          onPressed: _guest,
+        ),
+        const SizedBox(height: 16),
+        Text(
+          l10n.authTerms,
+          textAlign: TextAlign.center,
+          style: context.text.bodySmall?.copyWith(color: context.mutedColor),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _otpStep(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: 20),
+        _art(context, Icons.sms_rounded),
+        const SizedBox(height: 28),
+        Text(l10n.authOtpTitle, style: context.text.headlineMedium),
+        const SizedBox(height: 8),
+        Text(
+          l10n.authOtpBody('+212 ${_phone.text}'),
+          style: context.text.bodyMedium?.copyWith(color: context.mutedColor),
+        ),
+        const SizedBox(height: 28),
+        OtpField(
+          semanticLabel: l10n.authCodeLabel,
+          onChanged: (String v) => setState(() => _code = v),
+          onCompleted: (String _) => _verify(),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: <Widget>[
+            Icon(Icons.info_outline_rounded, size: 16, color: context.mutedColor),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l10n.authDemoHint,
+                style: context.text.bodySmall?.copyWith(
+                  color: context.mutedColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        AppButton(
+          label: l10n.authVerify,
+          loading: _busy,
+          onPressed: _code.length == 6 ? _verify : null,
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: _seconds > 0
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(
+                    l10n.authResendIn(_seconds.toString()),
+                    style: context.text.bodyMedium?.copyWith(
+                      color: context.mutedColor,
+                    ),
+                  ),
+                )
+              : TextButton(onPressed: _resend, child: Text(l10n.authResend)),
+        ),
+        Center(
+          child: TextButton(
+            onPressed: () => setState(() {
+              _step = _LoginStep.phone;
+              _busy = false;
+            }),
+            child: Text(l10n.authChangeNumber),
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
