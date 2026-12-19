@@ -336,16 +336,40 @@ class BasketPage extends ConsumerWidget{
   ]));
  }
 }
-void _placeOrder(BuildContext context,WidgetRef ref,Cart cart,Cook? cook){
+Future<void> _placeOrder(BuildContext context,WidgetRef ref,Cart cart,Cook? cook) async {
  if(cook==null)return;
  final session=ref.read(sessionProvider);
  if(!session.signedIn){
-  showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text(tr(context,'Sign in to order','Connectez-vous pour commander','دخل باش تطلب')),content:Text(tr(context,'We only ask for your phone when you send an order.','Votre téléphone est demandé uniquement à la commande.','غادي نطلبو رقمك غير ملي تصيفط الطلب.')),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Not now','Plus tard','من بعد'))),ElevatedButton(onPressed:(){Navigator.pop(d);signIn(context,ref);},child:Text(tr(context,'Continue','Continuer','متابعة')))]));
+  showDialog<void>(context:context,builder:(d)=>AlertDialog(
+   title:Text(tr(context,'Create an account to order','Connectez-vous pour commander','دخل باش تطلب')),
+   content:Text(tr(context,'You can browse as a guest. Sign in with your phone number when you are ready to place an order.','Vous pouvez explorer en invité. Connectez-vous avec votre téléphone pour commander.','تقدر تتصفح كضيف. دخل برقم الهاتف ديالك ملي تبغي تطلب.')),
+   actions:[
+    TextButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Not now','Plus tard','من بعد'))),
+    ElevatedButton(onPressed:(){Navigator.pop(d);signIn(context,ref);},child:Text(tr(context,'Sign in','Connexion','دخول')))
+   ],
+  ));
   return;
  }
- ref.read(ordersProvider.notifier).place(cart:cart,cook:cook,buyerName:session.name);
- ref.read(cartProvider.notifier).clear();
- showDialog<void>(context:context,builder:(d)=>AlertDialog(icon:const Icon(Icons.check_circle_rounded,color:Colors.green,size:46),title:Text(tr(context,'Request sent!','Demande envoyée !','تصيفط الطلب!')),content:Text(tr(context,'The cook will confirm your order soon.','La cuisinière confirmera bientôt votre commande.','الطباخة غادي تأكد الطلب ديالك قريب.')),actions:[ElevatedButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Done','Terminé','واخا')))]));
+ try {
+  await ref.read(ordersProvider.notifier).place(
+   cart:cart,
+   cook:cook,
+   buyerName:session.name.isEmpty?session.phone:session.name,
+  );
+  ref.read(cartProvider.notifier).clear();
+  if(!context.mounted)return;
+  showDialog<void>(context:context,builder:(d)=>AlertDialog(
+   icon:const Icon(Icons.check_circle_rounded,color:Colors.green,size:46),
+   title:Text(tr(context,'Request sent!','Demande envoyée !','تصيفط الطلب!')),
+   content:Text(tr(context,'The cook will confirm your order soon.','La cuisinière confirmera bientôt votre commande.','الطباخة غادي تأكد الطلب ديالك قريب.')),
+   actions:[ElevatedButton(onPressed:()=>Navigator.pop(d),child:Text(tr(context,'Done','Terminé','واخا')))],
+  ));
+ } catch(error) {
+  if(!context.mounted)return;
+  ScaffoldMessenger.of(context).showSnackBar(
+   SnackBar(content:Text(error.toString().replaceFirst('Bad state: ',''))),
+  );
+ }
 }
 
 class BuyerOrdersPage extends ConsumerWidget{const BuyerOrdersPage();@override Widget build(BuildContext context,WidgetRef ref){final orders=ref.watch(buyerOrdersProvider);return PageFrame(title:tr(context,'My orders','Mes commandes','طلباتي'),child:orders.isEmpty?EmptyView(title:tr(context,'Your table is waiting','Votre table vous attend','الطابلة كتسناك'),subtitle:tr(context,'Your orders will appear here.','Vos commandes apparaîtront ici.','الطلبات ديالك غادي يبانوا هنا.'),icon:Icons.receipt_long_rounded):ListView.separated(padding:const EdgeInsets.all(18),itemCount:orders.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(c,i)=>OrderTile(order:orders[i])));}}
