@@ -1,38 +1,87 @@
 # Koulfdar
 
-Koulfdar is a Moroccan neighborhood marketplace for homemade food. This Flutter app is built around two roles: people ordering food from nearby home cooks, and cooks managing their menus and incoming orders.
+Koulfdar is a Moroccan neighborhood marketplace for homemade food. Buyers can browse as guests or create an account with Firebase Phone Authentication. Approved home cooks can publish menus and receive buyer orders.
 
-## Product experience
+## Buyer experience
 
-### Buyer
-- Splash, onboarding, phone sign-in demo, and guest browsing.
-- Home discovery with Moroccan food categories, dishes, cooks, and seasonal content.
-- Explore with text search, category and dietary filters, price/rating filters, and sorting.
-- Dish detail and cook profile pages.
-- Single-cook basket, pickup/delivery selection, notes, and order requests.
-- Order history and order status details.
-- Saved dishes and profile preferences.
+- First-run onboarding with guest browsing or phone sign-in / account creation.
+- Firebase SMS OTP authentication on Android and Web.
+- User profile creation and session restoration through Firebase Auth and Firestore.
+- Published dishes and cook profiles loaded from Firestore only. No seeded demo cooks, dishes, reviews, orders, or favorites are inserted into the app.
+- Search, category and dietary filters, dish details, cook profiles, basket, pickup/delivery selection, and Firestore order requests.
+- Account-scoped order history, order status updates, ratings, and saved dishes.
+- Profile settings and a separate cook application flow.
 
-### Cook
-- Switchable buyer/cook role after the demo cook application flow.
-- Kitchen dashboard with order and menu metrics.
-- Incoming order list and order status progression.
-- Create, edit, activate, and remove menu dishes.
-- Earnings summary and weekly chart.
+## Cook experience
 
-### Location discovery
-- Buyers can choose a saved address or add a delivery address.
-- The discovery radius defaults to 5 km and can be adjusted from 1–10 km.
-- Nearby cooks and search results are filtered against the selected radius.
-- The current catalog uses demo distance values. Production geospatial discovery still needs real cook coordinates, address geocoding, and a location permission/service integration before it can claim precise distance-from-address results.
+- A signed-in buyer can apply to become a cook from Profile.
+- Cook applications are stored at `cookApplications/{uid}` with a `pending` status.
+- Applications must be reviewed before the account can enter the cook studio.
+- Approved cooks can create/edit/pause their own dishes, pause/resume their kitchen, receive orders, advance order statuses, and see earnings calculated from completed orders.
+- Cook records and menus are not automatically published by submitting an application.
 
-## Tech
-- Flutter / Dart
-- Riverpod state management
-- GoRouter navigation
-- Mock repository layer for catalog data
-- English, French, and Arabic localization
-- Light and dark themes
+## Location and radius
+
+- Buyers can use their device's current location or save named delivery addresses.
+- The search radius is adjustable from 1 to 50 km and is saved to the user's Firestore profile.
+- When device coordinates are available, public cooks are filtered by the distance between the buyer's coordinates and the cook's Firestore coordinates.
+- Manually typed street addresses are saved as text; address geocoding is not integrated yet. Use current location for coordinate-based radius filtering.
+- Public cook documents need a Firestore `GeoPoint` field named `location` (or numeric `latitude` and `longitude` fields).
+
+## Firestore collections and publishing
+
+The app expects these collections:
+
+- `users/{uid}`: buyer profile, phone number, active role, default address, and radius preference.
+- `users/{uid}/addresses/{addressId}`: saved addresses and optional GeoPoint.
+- `users/{uid}/favorites/{dishId}` and `users/{uid}/favoriteCooks/{cookId}`: saved items.
+- `cookApplications/{uid}`: cook application submitted by the user.
+- `cooks/{uid}`: approved cook profile. The document ID must equal the Firebase Auth UID.
+- `dishes/{dishId}`: cook-owned menu entries.
+- `reviews/{reviewId}`: public reviews.
+- `orders/{orderId}`: buyer/cook order records.
+
+### Approving the first cook
+
+There is not yet an in-app admin console. After reviewing an application in Firebase Console:
+
+1. Set `cookApplications/{uid}.status` to `approved`.
+2. Create `cooks/{uid}` with at least:
+   - `isApproved: true`
+   - `isPublished: true`
+   - `name: { en, fr, ar }`
+   - `neighborhood: { en, fr, ar }`
+   - `bio: { en, fr, ar }`
+   - `avatarUrl: "https://..."`
+   - `location: GeoPoint(latitude, longitude)`
+   - `offersDelivery: true/false`
+   - `deliveryFee: number`
+   - `isPaused: false`
+3. The cook can sign in again and open the cook studio from Profile.
+4. New dishes are saved under `dishes`. Public menu records use `status: "available"` and must belong to a published cook.
+
+Dish fields used by the app include `cookId`, localized `title`, `description`, and `ingredients` maps, `photos` (URL array), `price`, `portions`, `category` (enum name), `tags` (enum-name array), `availableToday`, `quantityLeft`, `prepMinutes`, `isActive`, and `status`.
+
+## Firebase setup
+
+- Firebase project: `koulfdar-ac4e5`.
+- Enable Phone as a sign-in provider in Firebase Authentication.
+- Add `localhost` to Authentication authorized domains for local Web testing.
+- Create the Firestore database and enable Firebase Storage if you plan to add uploaded photos.
+- Deploy the repository's Firestore and Storage rules:
+
+```powershell
+firebase deploy --only firestore:rules,storage --project koulfdar-ac4e5
+```
+
+- Android Firebase configuration is included. Add the debug SHA-1/SHA-256 fingerprints in Firebase Project Settings.
+- iOS still needs its own Firebase app registration and `GoogleService-Info.plist` configuration.
+
+## Current boundaries
+
+Firebase phone authentication, user profiles, cook applications, published catalog reads, address/radius preferences, favorites, cook menu writes, kitchen pause state, and order lifecycle persistence are connected.
+
+Payment processing, delivery dispatch/tracking, push notifications, address geocoding for typed addresses, image-picker/Storage uploads, an in-app admin approval console, and iOS Firebase setup are not implemented yet. These are intentionally not simulated with fake records.
 
 ## Run locally
 
@@ -41,22 +90,21 @@ flutter pub get
 flutter gen-l10n
 flutter analyze
 flutter test
-flutter run
+flutter run -d chrome
 ```
-
-The project currently uses mock repositories and in-memory state. Authentication, persistence, payments, maps/geocoding, push notifications, and a production backend are not connected yet.
 
 ## Main development branch
 
-The clean development branch is `koulfdar-main`, based on the original architecture commit `39ad016`. Existing branches are preserved while this branch is validated.
-
+The active development branch is `koulfdar-main`, based on the original architecture commit `39ad016`. Existing feature and backup branches are preserved.
 
 ## Image attribution
 
 The buyer home hero uses “Moroccan tajine.jpg” by Yanygin Maxim (Gekseek), sourced from Wikimedia Commons:
+
 https://commons.wikimedia.org/wiki/File:Moroccan_tajine.jpg
 
 Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+
 https://creativecommons.org/licenses/by-sa/4.0/
 
 The photograph is loaded from Wikimedia Commons at runtime. If it is adapted or redistributed as part of this project, the same or a compatible share-alike licence and attribution must be retained.
