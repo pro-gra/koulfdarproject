@@ -71,7 +71,7 @@ Dish fields used by the app include `cookId`, localized `title`, `description`, 
 - Deploy the repository's Firestore and Storage rules:
 
 ```powershell
-firebase deploy --only firestore:rules,storage --project koulfdar-ac4e5
+firebase deploy --only firestore:rules --project koulfdar-ac4e5
 ```
 
 - Android Firebase configuration is included. Add the debug SHA-1/SHA-256 fingerprints in Firebase Project Settings.
