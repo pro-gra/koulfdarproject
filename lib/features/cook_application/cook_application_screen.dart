@@ -4,6 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/providers/session_providers.dart';
 
+String _tr(BuildContext context, String en, String fr, String ar) {
+  switch (Localizations.localeOf(context).languageCode) {
+    case 'fr': return fr;
+    case 'ar': return ar;
+    default: return en;
+  }
+}
+
 class CookApplicationScreen extends ConsumerStatefulWidget {
   const CookApplicationScreen({super.key});
 
@@ -40,7 +48,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Your application was submitted for review.')),
+        const SnackBar(content: Text(_tr(context, 'Your application was submitted for review.', 'Votre candidature a été envoyée pour examen.', 'تصيفط طلب الانضمام ديالك للمراجعة.'))),
       );
       context.go('/b/home');
     } catch (error) {
@@ -58,7 +66,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
     final session = ref.watch(sessionProvider);
     if (!session.signedIn) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Become a cook')),
+        appBar: AppBar(title: const Text(_tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -67,12 +75,12 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
               children: [
                 const Icon(Icons.lock_outline_rounded, size: 48),
                 const SizedBox(height: 16),
-                const Text('Create an account or sign in before applying to become a cook.',
+                const Text(_tr(context, 'Create an account or sign in before applying to become a cook.', 'Créez un compte ou connectez-vous avant de proposer votre cuisine.', 'صايب حساب أو دخل قبل ما تقدم باش تولي طباخ.'),
                     textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => context.go('/login'),
-                  child: const Text('Sign in / Create account'),
+                  child: const Text(_tr(context, 'Sign in / Create account', 'Connexion / Créer un compte', 'دخول / إنشاء حساب')),
                 ),
               ],
             ),
@@ -82,7 +90,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Become a Koulfdar cook')),
+      appBar: AppBar(title: const Text(_tr(context, 'Become a Koulfdar cook', 'Devenir cuisinier Koulfdar', 'ولي طباخ فـ Koulfdar'))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -91,30 +99,30 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
             children: [
               const Icon(Icons.soup_kitchen_rounded, size: 54),
               const SizedBox(height: 14),
-              Text('Bring your homemade food to your neighborhood',
+              Text(_tr(context, 'Bring your homemade food to your neighborhood', 'Partagez votre cuisine maison avec votre quartier', 'شارك ماكلة الدار مع الجيران ديالك'),
                   style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 8),
-              Text('Tell us a little about your kitchen. Our team will review your application before your cook profile and menu become public.',
+              Text(_tr(context, 'Tell us a little about your kitchen. Our team will review your application before your cook profile and menu become public.', 'Présentez-nous votre cuisine. Notre équipe examinera votre candidature avant de publier votre profil et votre menu.', 'عرفنا شوية على المطبخ ديالك. الفريق غادي يراجع الطلب قبل ما ينشر الملف والقائمة ديالك.'),
                   style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: 24),
               TextFormField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Your name'),
-                validator: (v) => v == null || v.trim().length < 2 ? 'Enter your name.' : null,
+                decoration: const InputDecoration(labelText: _tr(context, 'Your name', 'Votre nom', 'الاسم ديالك')),
+                validator: (v) => v == null || v.trim().length < 2 ? _tr(context, 'Enter your name.', 'Saisissez votre nom.', 'دخل الاسم ديالك.') : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _neighborhood,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Neighborhood / city'),
-                validator: (v) => v == null || v.trim().length < 2 ? 'Enter your neighborhood.' : null,
+                decoration: const InputDecoration(labelText: _tr(context, 'Neighborhood / city', 'Quartier / ville', 'الحي / المدينة')),
+                validator: (v) => v == null || v.trim().length < 2 ? _tr(context, 'Enter your neighborhood.', 'Saisissez votre quartier.', 'دخل الحي ديالك.') : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _cuisine,
-                decoration: const InputDecoration(labelText: 'What do you love cooking?'),
-                validator: (v) => v == null || v.trim().isEmpty ? 'Tell us what you cook.' : null,
+                decoration: const InputDecoration(labelText: _tr(context, 'What do you love cooking?', 'Qu’aimez-vous cuisiner ?', 'شنو كتعجبك تطيب؟')),
+                validator: (v) => v == null || v.trim().isEmpty ? _tr(context, 'Tell us what you cook.', 'Indiquez ce que vous cuisinez.', 'قول لينا شنو كطيب.') : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -122,21 +130,21 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
                 minLines: 3,
                 maxLines: 5,
                 decoration: const InputDecoration(
-                  labelText: 'About your cooking',
-                  hintText: 'Your recipes, experience and what makes your food special…',
+                  labelText: _tr(context, 'About your cooking', 'À propos de votre cuisine', 'على الماكلة ديالك'),
+                  hintText: _tr(context, 'Your recipes, experience and what makes your food special…', 'Vos recettes, votre expérience et ce qui rend votre cuisine unique…', 'الوصفات ديالك والتجربة وشنو كيميز الماكلة ديالك…'),
                   alignLabelWithHint: true,
                 ),
-                validator: (v) => v == null || v.trim().length < 20 ? 'Please write at least 20 characters.' : null,
+                validator: (v) => v == null || v.trim().length < 20 ? _tr(context, 'Please write at least 20 characters.', 'Écrivez au moins 20 caractères.', 'كتب على الأقل 20 حرف.') : null,
               ),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Submit cook application'),
+                    : const Text(_tr(context, 'Submit cook application', 'Envoyer la candidature', 'صيفط طلب الانضمام')),
               ),
               const SizedBox(height: 10),
-              Text('You can keep browsing as a buyer while your application is reviewed.',
+              Text(_tr(context, 'You can keep browsing as a buyer while your application is reviewed.', 'Vous pouvez continuer à utiliser Koulfdar comme acheteur pendant l’examen.', 'تقدر تبقى تتصفح Koulfdar كمشتري حتى يتراجع الطلب ديالك.'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall),
             ],
