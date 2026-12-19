@@ -57,7 +57,7 @@ There is not yet an in-app admin console. After reviewing an application in Fire
    - `offersDelivery: true/false`
    - `deliveryFee: number`
    - `isPaused: false`
-3. The cook can sign in again and open the cook studio from Profile.
+3. The cook can tap the pending application in Profile to refresh its approval/publication status, then open the cook studio.
 4. New dishes are saved under `dishes`. Public menu records use `status: "available"` and must belong to a published cook.
 
 Dish fields used by the app include `cookId`, localized `title`, `description`, and `ingredients` maps, `photos` (URL array), `price`, `portions`, `category` (enum name), `tags` (enum-name array), `availableToday`, `quantityLeft`, `prepMinutes`, `isActive`, and `status`.
