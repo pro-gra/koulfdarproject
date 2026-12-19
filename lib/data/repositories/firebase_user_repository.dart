@@ -29,6 +29,7 @@ class FirebaseUserRepository {
           'displayName': user.displayName ?? '',
           'photoUrl': user.photoURL,
           'role': 'buyer',
+          'activeRole': 'buyer',
           'cookStatus': 'none',
           'createdAt': now,
           'updatedAt': now,
@@ -53,6 +54,59 @@ class FirebaseUserRepository {
     await user.updateDisplayName(name);
     await _users.doc(user.uid).set(<String, dynamic>{
       'displayName': name,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<Map<String, dynamic>?> getCookApplication(String uid) async {
+    final snapshot = await _firestore.collection('cookApplications').doc(uid).get();
+    return snapshot.data();
+  }
+
+  Future<void> submitCookApplication({
+    required User user,
+    required String name,
+    required String neighborhood,
+    required String bio,
+    required String cuisine,
+  }) async {
+    final ref = _firestore.collection('cookApplications').doc(user.uid);
+    final existing = await ref.get();
+    if (existing.exists) {
+      final status = existing.data()?['status'];
+      if (status == 'pending' || status == 'approved') {
+        throw StateError('A cook application is already on file.');
+      }
+      throw StateError('An application already exists. Please contact support.');
+    }
+    await ref.set(<String, dynamic>{
+      'userId': user.uid,
+      'phoneNumber': user.phoneNumber,
+      'name': name.trim(),
+      'neighborhood': neighborhood.trim(),
+      'bio': bio.trim(),
+      'cuisine': cuisine.trim(),
+      'status': 'pending',
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await _users.doc(user.uid).set(<String, dynamic>{
+      'displayName': name.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> setActiveRole(String role) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Sign in is required.');
+    if (role == 'cook') {
+      final application = await getCookApplication(user.uid);
+      if (application?['status'] != 'approved') {
+        throw StateError('Your cook account has not been approved yet.');
+      }
+    }
+    await _users.doc(user.uid).set(<String, dynamic>{
+      'activeRole': role,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
