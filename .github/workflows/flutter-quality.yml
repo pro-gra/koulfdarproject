@@ -1,0 +1,29 @@
+name: Flutter quality checks
+
+on:
+  push:
+    branches:
+      - koulfdar-main
+  pull_request:
+    branches:
+      - koulfdar-main
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Generate localizations
+        run: flutter gen-l10n
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test
+      - name: Build Android debug
+        run: flutter build apk --debug
