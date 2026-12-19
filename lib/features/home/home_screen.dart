@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/locale_provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -383,7 +384,7 @@ class ProfilePage extends ConsumerWidget {
               trailing: session.signedIn
                   ? null
                   : TextButton(
-                      onPressed: () => Navigator.of(context).pushNamed('/login'),
+                      onPressed: () => context.go('/login'),
                       child: Text(tr(context, 'Sign in', 'Connexion', 'دخول')),
                     ),
             ),
@@ -424,7 +425,7 @@ class ProfilePage extends ConsumerWidget {
               icon: Icons.soup_kitchen_outlined,
               title: tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'),
               subtitle: tr(context, 'Apply to sell your homemade food', 'Proposez votre cuisine maison', 'قدم باش تبيع ماكلة الدار'),
-              onTap: () => Navigator.of(context).pushNamed('/cook/apply'),
+              onTap: () => context.go('/cook/apply'),
             )
           else if (session.cookStatus == CookStatus.pending)
             SettingTile(
