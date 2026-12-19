@@ -110,7 +110,7 @@ final NotifierProvider<RecentSearchesController, List<String>>
 
 class RecentSearchesController extends Notifier<List<String>> {
   @override
-  List<String> build() => <String>['Couscous', 'Msemen', 'Harira'];
+  List<String> build() => <String>[];
 
   void add(String query) {
     final String q = query.trim();
