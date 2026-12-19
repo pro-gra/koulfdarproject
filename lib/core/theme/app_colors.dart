@@ -1,23 +1,32 @@
 import 'package:flutter/material.dart';
 
-/// Koulfdar's warm Moroccan palette: burnt orange, copper, zellige green,
-/// sun-washed cream and espresso. Yellow is kept out of primary UI surfaces.
+/// Koulfdar brand: confident Moroccan orange first, olive-oil green second.
 abstract final class AppColors {
-  // Brand orange
+  // Primary brand orange: logo, primary actions, selected navigation.
   static const Color primary = Color(0xFFE76532);
   static const Color primaryInk = Color(0xFFB94720);
-  static const Color accent = Color(0xFFD98A52);
   static const Color terracotta = Color(0xFFE76532);
+  static const Color darkPrimary = Color(0xFFFF8758);
+  static const Color darkTerracotta = Color(0xFFFF9878);
+
+  // Secondary olive-oil green: supporting labels, subtle accents and craft details.
+  static const Color accent = Color(0xFF747A3D);
+  static const Color olive = Color(0xFF747A3D);
+  static const Color oliveDeep = Color(0xFF535A2B);
+  static const Color oliveSoft = Color(0xFFE9EBD9);
+  static const Color majorelle = olive;
+  static const Color majorelleDeep = oliveDeep;
+  static const Color majorelleSoft = oliveSoft;
+  static const Color darkAccent = Color(0xFFB6BD78);
+  static const Color darkMajorelle = Color(0xFFB6BD78);
+
+  // Supporting food and status tones.
   static const Color paprika = Color(0xFFF2B36D);
   static const Color mintGreen = Color(0xFF4E8B70);
   static const Color success = Color(0xFF4E8B70);
+  static const Color darkSuccess = Color(0xFF8BC5A4);
 
-  // Deep zellige green: a restrained Moroccan craft accent.
-  static const Color majorelle = Color(0xFF176B63);
-  static const Color majorelleDeep = Color(0xFF10564F);
-  static const Color majorelleSoft = Color(0xFFE1F0E9);
-
-  // Light neutrals
+  // Light neutrals.
   static const Color cream = Color(0xFFFFF8F1);
   static const Color orangeTint = Color(0xFFFCE7DA);
   static const Color sand = Color(0xFFF2E6DA);
@@ -28,7 +37,7 @@ abstract final class AppColors {
   static const Color lightBorder = Color(0xFFECE0D5);
   static const Color lightOutline = Color(0xFFD8C8BA);
 
-  // Dark neutrals
+  // Dark neutrals.
   static const Color darkBackground = Color(0xFF191613);
   static const Color darkSurface = Color(0xFF24201C);
   static const Color darkSurfaceElevated = Color(0xFF302923);
@@ -37,13 +46,5 @@ abstract final class AppColors {
   static const Color darkOutline = Color(0xFF625247);
   static const Color darkBorder = Color(0xFF40372F);
 
-  // Dark accents
-  static const Color darkPrimary = Color(0xFFFF8758);
-  static const Color darkAccent = Color(0xFFE9A06D);
-  static const Color darkTerracotta = Color(0xFFFF9878);
-  static const Color darkSuccess = Color(0xFF8BC5A4);
-  static const Color darkMajorelle = Color(0xFF76C4AC);
-
-  // Convenience alias kept for older code.
   static const Color lightPrimary = primary;
 }
