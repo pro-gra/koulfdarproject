@@ -32,12 +32,19 @@ service cloud.firestore {
       allow create: if isAdmin() || (owns(userId)
         && request.resource.data.userId == userId
         && request.resource.data.status == 'pending');
-      allow update: if isAdmin() || (owns(userId)
-        && resource.data.status == 'rejected'
-        && request.resource.data.status == 'pending'
-        && request.resource.data.userId == userId
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['phoneNumber', 'name', 'neighborhood', 'bio', 'cuisine', 'exactAddress', 'latitude', 'longitude', 'status', 'updatedAt']));
+      allow update: if isAdmin()
+        || (owns(userId)
+          && resource.data.status == 'approved'
+          && request.resource.data.status == 'approved'
+          && request.resource.data.userId == userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['neighborhood', 'exactAddress', 'latitude', 'longitude', 'updatedAt']))
+        || (owns(userId)
+          && resource.data.status == 'rejected'
+          && request.resource.data.status == 'pending'
+          && request.resource.data.userId == userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['phoneNumber', 'name', 'neighborhood', 'bio', 'cuisine', 'exactAddress', 'latitude', 'longitude', 'status', 'updatedAt']));
       allow delete: if isAdmin();
     }
 
