@@ -40,7 +40,7 @@ class _ChefLocationScreenState extends State<ChefLocationScreen>{
       final m=marks.isEmpty?null:marks.first;
       final city=[m?.locality,m?.subAdministrativeArea,m?.administrativeArea].whereType<String>().where((s)=>s.trim().isNotEmpty).firstOrNull;
       final address=[m?.street,m?.subLocality,m?.locality].whereType<String>().where((s)=>s.trim().isNotEmpty).toSet().join(', ');
-      setState(()=>{_lat=p.latitude,_lng=p.longitude,if(city!=null)_city.text=city,if(address.isNotEmpty)_address.text=address});
+      setState(() {\n        _lat=p.latitude;\n        _lng=p.longitude;\n        if(city!=null)_city.text=city;\n        if(address.isNotEmpty)_address.text=address;\n      });
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
     finally{if(mounted)setState(()=>_busy=false);}
   }
