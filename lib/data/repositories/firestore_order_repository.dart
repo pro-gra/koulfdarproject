@@ -59,6 +59,7 @@ class FirestoreOrderRepository {
       addressNote: cart.address,
       note: cart.note,
       deliveryFee: cook.deliveryFee,
+      paymentMethod: 'cashOnDelivery',
     );
     await _orders.doc(id).set(_toMap(order));
     return order;
@@ -157,6 +158,7 @@ class FirestoreOrderRepository {
     'addressNote': order.addressNote,
     'note': order.note,
     'deliveryFee': order.deliveryFee,
+    'paymentMethod': order.paymentMethod,
     'rating': order.rating,
     'updatedAt': FieldValue.serverTimestamp(),
   };
@@ -205,6 +207,7 @@ class FirestoreOrderRepository {
       note: data['note'] as String? ?? '',
       deliveryFee: (data['deliveryFee'] as num?)?.round() ?? 0,
       rating: (data['rating'] as num?)?.round(),
+      paymentMethod: data['paymentMethod'] as String? ?? 'cashOnDelivery',
     );
   }
 }
