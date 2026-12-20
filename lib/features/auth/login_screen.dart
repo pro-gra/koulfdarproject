@@ -122,6 +122,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final provider = GoogleAuthProvider()..addScope('email')..addScope('profile');
+      final UserCredential result = kIsWeb
+          ? await FirebaseAuth.instance.signInWithPopup(provider)
+          : await FirebaseAuth.instance.signInWithProvider(provider);
+      await _completeSignIn(result.user);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _showAuthError(error);
+    }
+  }
+
   Future<void> _verify() async {
     if (_code.length != 6 || _busy) {
       return;
@@ -298,6 +314,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           label: l10n.authSendCode,
           loading: _busy,
           onPressed: _sendCode,
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _signInWithGoogle,
+          icon: const Icon(Icons.g_mobiledata_rounded, size: 26),
+          label: const Text('Continue with Google'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         ),
         const SizedBox(height: 8),
         AppButton(
