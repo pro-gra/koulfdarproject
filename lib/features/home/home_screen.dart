@@ -703,15 +703,68 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
   final title = TextEditingController(text: existing?.title.en ?? '');
   final description = TextEditingController(text: existing?.description.en ?? '');
   final price = TextEditingController(text: existing?.price.toString() ?? '');
-  const ingredientOptions = <String>[
-    'Chicken','Beef','Lamb','Fish','Shrimp','Potatoes','Carrots','Tomatoes',
-    'Onions','Garlic','Olive oil','Olives','Preserved lemon','Coriander',
-    'Parsley','Couscous','Chickpeas','Lentils','Almonds','Peanuts','Eggs',
-    'Milk','Butter','Wheat','Zucchini','Pumpkin','Raisins','Honey','Sesame',
-  ];
-  final selectedIngredients = <String>{
-    ...(existing?.ingredients.en.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty) ?? const <String>[]),
+  const ingredientOptions = <String, Map<String, String>>{
+    'Chicken': {'ar':'دجاج','fr':'Poulet'},
+    'Beef': {'ar':'لحم البقر','fr':'Bœuf'},
+    'Lamb': {'ar':'لحم الغنم','fr':'Agneau'},
+    'Fish': {'ar':'سمك','fr':'Poisson'},
+    'Shrimp': {'ar':'قمرون','fr':'Crevettes'},
+    'Potatoes': {'ar':'بطاطس','fr':'Pommes de terre'},
+    'Carrots': {'ar':'جزر','fr':'Carottes'},
+    'Tomatoes': {'ar':'طماطم','fr':'Tomates'},
+    'Onions': {'ar':'بصل','fr':'Oignons'},
+    'Garlic': {'ar':'ثوم','fr':'Ail'},
+    'Olive oil': {'ar':'زيت الزيتون','fr':'Huile d’olive'},
+    'Olives': {'ar':'زيتون','fr':'Olives'},
+    'Preserved lemon': {'ar':'حامض مصير','fr':'Citron confit'},
+    'Coriander': {'ar':'قزبر','fr':'Coriandre'},
+    'Parsley': {'ar':'معدنوس','fr':'Persil'},
+    'Couscous': {'ar':'كسكس','fr':'Couscous'},
+    'Chickpeas': {'ar':'حمص','fr':'Pois chiches'},
+    'Lentils': {'ar':'عدس','fr':'Lentilles'},
+    'Almonds': {'ar':'لوز','fr':'Amandes'},
+    'Peanuts': {'ar':'كاوكاو','fr':'Cacahuètes'},
+    'Eggs': {'ar':'بيض','fr':'Œufs'},
+    'Milk': {'ar':'حليب','fr':'Lait'},
+    'Butter': {'ar':'زبدة','fr':'Beurre'},
+    'Wheat flour': {'ar':'دقيق القمح','fr':'Farine de blé'},
+    'Semolina': {'ar':'سميدة','fr':'Semoule'},
+    'Zucchini': {'ar':'قرعة خضرا','fr':'Courgette'},
+    'Pumpkin': {'ar':'قرع أحمر','fr':'Potiron'},
+    'Raisins': {'ar':'زبيب','fr':'Raisins secs'},
+    'Honey': {'ar':'عسل','fr':'Miel'},
+    'Sesame': {'ar':'زنجلان','fr':'Sésame'},
+    'Mint': {'ar':'نعناع','fr':'Menthe'},
+    'Ginger': {'ar':'سكنجبير','fr':'Gingembre'},
+    'Cumin': {'ar':'كمون','fr':'Cumin'},
+    'Paprika': {'ar':'تحميرة','fr':'Paprika'},
+    'Turmeric': {'ar':'خرقوم','fr':'Curcuma'},
+    'Cinnamon': {'ar':'قرفة','fr':'Cannelle'},
+    'Saffron': {'ar':'زعفران','fr':'Safran'},
+    'Black pepper': {'ar':'إبزار','fr':'Poivre noir'},
+    'Salt': {'ar':'ملح','fr':'Sel'},
+    'Sugar': {'ar':'سكر','fr':'Sucre'},
+    'Yeast': {'ar':'خميرة','fr':'Levure'},
+    'Dates': {'ar':'تمر','fr':'Dattes'},
+    'Orange blossom water': {'ar':'ماء الزهر','fr':'Eau de fleur d’oranger'},
+    'Cabbage': {'ar':'ملفوف','fr':'Chou'},
+    'Green peas': {'ar':'جلبانة','fr':'Petits pois'},
+    'Green beans': {'ar':'لوبيا خضرا','fr':'Haricots verts'},
+    'Bell pepper': {'ar':'فلفلة','fr':'Poivron'},
+    'Eggplant': {'ar':'دنجال','fr':'Aubergine'},
+    'Rice': {'ar':'روز','fr':'Riz'},
+    'Vermicelli': {'ar':'شعرية','fr':'Vermicelles'},
   };
+  final selectedIngredients = <String>{};
+  final previousIngredients = (existing?.ingredients.en ?? '')
+      .split(',').map((e) => e.trim()).where((e) => e.isNotEmpty);
+  for (final previous in previousIngredients) {
+    for (final option in ingredientOptions.entries) {
+      if (option.key == previous || option.value['ar'] == previous || option.value['fr'] == previous) {
+        selectedIngredients.add(option.key);
+      }
+    }
+  }
   final selectedTags = <DietaryTag>{...?existing?.tags};
   var category = existing?.category ?? DishCategory.tajine;
   var portions = existing?.portions ?? 2;
@@ -768,9 +821,10 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
             Text(tr(context,'Select every ingredient used in the recipe.','Sélectionnez les ingrédients utilisés.','اختار المكونات المستعملة فالوصفة.'),
               style:TextStyle(fontSize:12,color:context.mutedColor)),
             const SizedBox(height:8),
-            Wrap(spacing:7,runSpacing:2,children:ingredientOptions.map((ingredient)=>FilterChip(
-              label:Text(ingredient),selected:selectedIngredients.contains(ingredient),
-              onSelected:(v)=>setSheet((){if(v){selectedIngredients.add(ingredient);}else{selectedIngredients.remove(ingredient);}}),
+            Wrap(spacing:7,runSpacing:2,children:ingredientOptions.entries.map((entry)=>FilterChip(
+              label:Text(entry.value['ar']!),
+              selected:selectedIngredients.contains(entry.key),
+              onSelected:(v)=>setSheet((){if(v){selectedIngredients.add(entry.key);}else{selectedIngredients.remove(entry.key);}}),
             )).toList()),
             const SizedBox(height:17),
             Text(tr(context,'Dietary information','Informations alimentaires','معلومات غذائية'),
@@ -829,7 +883,11 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
                 id:existing?.id??ref.read(studioDishesProvider.notifier).newId(),cookId:user.uid,
                 title:LocalizedText.same(title.text.trim()),
                 description:LocalizedText.same(description.text.trim()),
-                ingredients:LocalizedText.same(selectedIngredients.join(', ')),
+                ingredients:LocalizedText(
+                  selectedIngredients.map((key)=>key).join(', '),
+                  selectedIngredients.map((key)=>ingredientOptions[key]!['fr']!).join(', '),
+                  selectedIngredients.map((key)=>ingredientOptions[key]!['ar']!).join('، '),
+                ),
                 photos:existing?.photos??const <String>[],price:amount,portions:portions,
                 category:category,tags:selectedTags,availableToday:availableToday,
                 quantityLeft:quantity,prepMinutes:prepMinutes,
