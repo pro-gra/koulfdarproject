@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/models/session.dart';
+import '../../data/providers/session_providers.dart';
 
 String _copy(BuildContext context, String en, String fr, String ar) {
   switch (Localizations.localeOf(context).languageCode) {
@@ -10,11 +14,33 @@ String _copy(BuildContext context, String en, String fr, String ar) {
 }
 
 /// First screen for new and guest sessions: choose the way to use Koulfdar.
-class RoleWelcomeScreen extends StatelessWidget {
+class RoleWelcomeScreen extends ConsumerWidget {
   const RoleWelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Future<void> _chooseBuyer(BuildContext context, WidgetRef ref) async {
+    final session = ref.read(sessionProvider);
+    if (session.signedIn) await ref.read(sessionProvider.notifier).switchRole(AppRole.buyer);
+    if (context.mounted) context.go('/b/home');
+  }
+
+  Future<void> _chooseCook(BuildContext context, WidgetRef ref) async {
+    final session = ref.read(sessionProvider);
+    if (session.signedIn && session.cookStatus == CookStatus.approved) {
+      await ref.read(sessionProvider.notifier).switchRole(AppRole.cook);
+      if (context.mounted) context.go('/b/home');
+      return;
+    }
+    if (session.signedIn && session.cookStatus == CookStatus.pending) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_copy(context, 'Your cook application is still being reviewed. You can continue browsing while you wait.', 'Votre candidature est toujours en cours d’examen. Vous pouvez continuer à parcourir Koulfdar.', 'الطلب ديالك باقي كيتراجع. تقدر تكمل التصفح حتى يجيك الرد.'))));
+      if (context.mounted) context.go('/b/home');
+      return;
+    }
+    if (context.mounted) context.push('/chef/intro');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
@@ -45,7 +71,7 @@ class RoleWelcomeScreen extends StatelessWidget {
                   title: _copy(context, 'I’m here to discover food', 'Je veux découvrir des plats', 'بغيت نكتاشف الماكلة'),
                   description: _copy(context, 'Find homemade meals and order from cooks near you.', 'Trouvez des repas faits maison et commandez près de chez vous.', 'قلب على ماكلة الدار وطلب من الطباخة القريبين ليك.'),
                   action: _copy(context, 'Explore Koulfdar', 'Découvrir Koulfdar', 'بدا التصفح'),
-                  onTap: () => context.go('/b/home'),
+                  onTap: () => _chooseBuyer(context, ref),
                 ),
                 const SizedBox(height: 14),
                 _ChoiceCard(
@@ -54,7 +80,7 @@ class RoleWelcomeScreen extends StatelessWidget {
                   description: _copy(context, 'Present your kitchen, publish your dishes after approval and manage orders in your own Cook Studio.', 'Présentez votre cuisine, publiez vos plats après validation et gérez vos commandes dans votre espace.', 'عرف الناس بالمطبخ ديالك، ومن بعد الموافقة نشر الأطباق وسير الطلبات من فضاء الطباخ.'),
                   action: _copy(context, 'Discover the cook experience', 'Découvrir l’espace cuisinier', 'اكتشف فضاء الطباخ'),
                   highlighted: true,
-                  onTap: () => context.push('/chef/intro'),
+                  onTap: () => _chooseCook(context, ref),
                 ),
                 const SizedBox(height: 22),
                 Center(
