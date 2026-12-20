@@ -21,7 +21,7 @@ class _ChefStudioScreenState extends ConsumerState<ChefStudioScreen> {
   @override
   Widget build(BuildContext context) {
     if(ref.watch(sessionProvider).role!=AppRole.cook){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)context.go('/b/home');});}
-    final labels = [tr(context,'Dashboard','Tableau de bord','لوحة التحكم'),tr(context,'Orders','Commandes','الطلبات'),tr(context,'Dishes','Plats','الأطباق'),tr(context,'Earnings','Revenus','المداخيل'),tr(context,'Kitchen','Cuisine','المطبخ')];
+    final labels = [tr(context,'Dashboard','Tableau de bord','لوحة التحكم'),tr(context,'Orders','Commandes','الطلبات'),tr(context,'Menu','Menu','القائمة'),tr(context,'Earnings','Revenus','المداخيل'),tr(context,'Kitchen','Cuisine','المطبخ')];
     final pages = <Widget>[const _ChefDashboard(),const StudioOrdersPage(),const StudioDishesPage(),const EarningsPage(),const _ChefSettings()];
     final icons = [Icons.dashboard,Icons.receipt_long,Icons.restaurant_menu,Icons.payments,Icons.storefront];
     return Scaffold(
@@ -59,7 +59,7 @@ class _ChefDashboard extends ConsumerWidget {
         _Stat(label:tr(context,'Waiting','En attente','قيد الانتظار'),value:waiting.toString(),icon:Icons.notifications_active),
         _Stat(label:tr(context,'Confirmed / active','Confirmées / actives','مؤكدة / نشطة'),value:active.toString(),icon:Icons.task_alt),
         _Stat(label:tr(context,'Completed','Terminées','مكتملة'),value:done.length.toString(),icon:Icons.done_all),
-        _Stat(label:tr(context,'Available dishes','Plats disponibles','أطباق متاحة'),value:available.toString(),icon:Icons.restaurant_menu),
+        _Stat(label:tr(context,'Menu items available','Plats disponibles','وجبات متوفرة'),value:available.toString(),icon:Icons.restaurant_menu),
         _Stat(label:tr(context,'Completed sales','Ventes terminées','المبيعات المكتملة'),value:sales.toString()+' MAD',icon:Icons.payments),
       ]),
       const SizedBox(height:20),
@@ -68,7 +68,7 @@ class _ChefDashboard extends ConsumerWidget {
       if(orders.isEmpty) const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('New orders will appear here.')))
       else ...orders.take(5).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:OrderTile(order:o,cookMode:true))),
       const SizedBox(height:14),
-      FilledButton.icon(onPressed:()=>dishEditor(context,ref),icon:const Icon(Icons.add),label:Text(tr(context,'Add today’s dish','Ajouter le plat du jour','أضف طبق اليوم'))),
+      FilledButton.icon(onPressed:()=>dishEditor(context,ref),icon:const Icon(Icons.add),label:Text(tr(context,'Add a meal to your menu','Ajouter un plat au menu','أضف وجبة للقائمة'))),
     ]);
   }
 }
