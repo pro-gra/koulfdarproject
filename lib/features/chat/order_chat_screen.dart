@@ -56,7 +56,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _chat.snapshots(),
         builder: (context, chatSnapshot) {
-          if (chatSnapshot.hasError) return Center(child: Text('Could not open this conversation: \${chatSnapshot.error}'));
+          if (chatSnapshot.hasError) return Center(child: Text('Could not open this conversation: ${chatSnapshot.error}'));
           if (!chatSnapshot.hasData) return const Center(child: CircularProgressIndicator());
           final chat = chatSnapshot.data!.data();
           if (chat == null) return const Center(child: Text('Chat opens after the chef accepts this order.'));
@@ -67,7 +67,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Text(isOpen ? 'Chat with your \${otherName} about this order.' : 'This order conversation is closed.'),
+              child: Text(isOpen ? 'Chat with your ${otherName} about this order.' : 'This order conversation is closed.'),
             ),
             Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: _chat.collection('messages').orderBy('createdAt').snapshots(),
