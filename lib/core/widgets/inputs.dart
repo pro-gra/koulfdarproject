@@ -96,17 +96,23 @@ class PhoneField extends StatelessWidget {
     required this.controller,
     this.onChanged,
     this.onSubmitted,
+    this.onCountryChanged,
+    this.countryCode = '+212',
     this.errorText,
     this.autofocus = false,
     this.hint = '6 12 34 56 78',
+    this.maxLength = 9,
   });
 
   final TextEditingController controller;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onCountryChanged;
+  final String countryCode;
   final String? errorText;
   final bool autofocus;
   final String hint;
+  final int maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -123,16 +129,26 @@ class PhoneField extends StatelessWidget {
             children: <Widget>[
               Container(
                 height: 56,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: context.softFill,
                   borderRadius: BorderRadius.circular(AppRadii.md),
                   border: Border.all(color: border),
                 ),
-                child: Text(
-                  '🇲🇦  +212',
-                  style: context.text.titleSmall,
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: countryCode,
+                    isDense: true,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    items: const <DropdownMenuItem<String>>[
+                      DropdownMenuItem(value: '+212', child: Text('🇲🇦 +212')),
+                      DropdownMenuItem(value: '+86', child: Text('🇨🇳 +86')),
+                    ],
+                    onChanged: onCountryChanged == null ? null : (String? value) {
+                      if (value != null) onCountryChanged!(value);
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -146,7 +162,7 @@ class PhoneField extends StatelessWidget {
                   onSubmitted: onSubmitted,
                   inputFormatters: <TextInputFormatter>[
                     FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(9),
+                    LengthLimitingTextInputFormatter(maxLength),
                   ],
                   style: context.text.titleMedium?.copyWith(letterSpacing: 1),
                   decoration: InputDecoration(
@@ -168,12 +184,7 @@ class PhoneField extends StatelessWidget {
         if (hasError)
           Padding(
             padding: const EdgeInsetsDirectional.only(top: 8, start: 4),
-            child: Text(
-              errorText!,
-              style: context.text.bodySmall?.copyWith(
-                color: context.scheme.error,
-              ),
-            ),
+            child: Text(errorText!, style: context.text.bodySmall?.copyWith(color: context.scheme.error)),
           ),
       ],
     );
