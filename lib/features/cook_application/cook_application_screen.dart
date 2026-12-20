@@ -1,156 +1,89 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import '../../data/providers/session_providers.dart';
 
-String _tr(BuildContext context, String en, String fr, String ar) {
-  switch (Localizations.localeOf(context).languageCode) {
-    case 'fr': return fr;
-    case 'ar': return ar;
-    default: return en;
-  }
-}
+String _tr(BuildContext c,String en,String fr,String ar){switch(Localizations.localeOf(c).languageCode){case 'fr':return fr;case 'ar':return ar;default:return en;}}
 
 class CookApplicationScreen extends ConsumerStatefulWidget {
   const CookApplicationScreen({super.key});
-
-  @override
-  ConsumerState<CookApplicationScreen> createState() => _CookApplicationScreenState();
+  @override ConsumerState<CookApplicationScreen> createState()=>_CookApplicationScreenState();
 }
+class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
+  final _form=GlobalKey<FormState>();
+  final _name=TextEditingController(),_city=TextEditingController(),_address=TextEditingController(),_bio=TextEditingController(),_cuisine=TextEditingController();
+  bool _busy=false,_locating=false;
+  double? _latitude,_longitude;
+  @override void dispose(){_name.dispose();_city.dispose();_address.dispose();_bio.dispose();_cuisine.dispose();super.dispose();}
 
-class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _neighborhood = TextEditingController();
-  final _bio = TextEditingController();
-  final _cuisine = TextEditingController();
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _neighborhood.dispose();
-    _bio.dispose();
-    _cuisine.dispose();
-    super.dispose();
+  Future<void> _positionMe() async {
+    setState(()=>_locating=true);
+    try{
+      if(!await Geolocator.isLocationServiceEnabled()) throw StateError('Please enable location services.');
+      var permission=await Geolocator.checkPermission();
+      if(permission==LocationPermission.denied) permission=await Geolocator.requestPermission();
+      if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever) throw StateError('Location permission is required. You can also enter your address manually.');
+      final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.best));
+      final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude);
+      final p=marks.isNotEmpty?marks.first:null;
+      final city=[p?.locality,p?.subAdministrativeArea,p?.administrativeArea].whereType<String>().where((v)=>v.trim().isNotEmpty).firstOrNull??'';
+      final address=[p?.street,p?.subLocality,p?.locality].whereType<String>().where((v)=>v.trim().isNotEmpty).toSet().join(', ');
+      if(!mounted)return;
+      setState((){
+        _latitude=pos.latitude;_longitude=pos.longitude;
+        if(city.isNotEmpty)_city.text=city;
+        if(address.isNotEmpty)_address.text=address;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr(context,'Your GPS position was found. Check the address before submitting.','Votre position GPS a été trouvée. Vérifiez l’adresse avant l’envoi.','تم تحديد موقع GPS. تحقق من العنوان قبل الإرسال.'))));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Bad state: ',''))));}
+    finally{if(mounted)setState(()=>_locating=false);}
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate() || _busy) return;
-    setState(() => _busy = true);
-    try {
+    if(!_form.currentState!.validate()||_busy)return;
+    if(_latitude==null||_longitude==null){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr(context,'Tap “Position me” to add your kitchen coordinates, or enable location and try again.','Appuyez sur « Me localiser » pour ajouter les coordonnées de votre cuisine.','اضغط على «حدد موقعي» لإضافة إحداثيات المطبخ.'))));return;}
+    setState(()=>_busy=true);
+    try{
       await ref.read(sessionProvider.notifier).submitCookApplication(
-        name: _name.text,
-        neighborhood: _neighborhood.text,
-        bio: _bio.text,
-        cuisine: _cuisine.text,
+        name:_name.text,neighborhood:_city.text,bio:_bio.text,cuisine:_cuisine.text,
+        exactAddress:_address.text,latitude:_latitude!,longitude:_longitude!,
       );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_tr(context, 'Thanks! Your kitchen introduction is with our team for review.', 'Merci ! Notre équipe va examiner la présentation de votre cuisine.', 'شكراً! التعريف بالمطبخ ديالك وصل للفريق باش يراجعو.'))),
-      );
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr(context,'Your kitchen profile was sent for review.','Votre profil cuisine a été envoyé pour examen.','تم إرسال ملف مطبخك للمراجعة.'))));
       context.go('/b/home');
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Bad state: ',''))));}
+    finally{if(mounted)setState(()=>_busy=false);}
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final session = ref.watch(sessionProvider);
-    if (!session.signedIn) {
-      return Scaffold(
-        appBar: AppBar(title: Text(_tr(context, 'Tell us about your kitchen', 'Présentez votre cuisine', 'عرفنا بالمطبخ ديالك'))),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.lock_outline_rounded, size: 48),
-                const SizedBox(height: 16),
-                Text(_tr(context, 'Create an account or sign in before applying to become a cook.', 'Créez un compte ou connectez-vous avant de proposer votre cuisine.', 'صايب حساب أو دخل قبل ما تقدم باش تولي طباخ.'),
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => context.go('/login'),
-                  child: Text(_tr(context, 'Sign in / Create account', 'Connexion / Créer un compte', 'دخول / إنشاء حساب')),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
+  @override Widget build(BuildContext context){
+    final session=ref.watch(sessionProvider);
+    if(!session.signedIn)return Scaffold(appBar:AppBar(title:Text(_tr(context,'Chef application','Candidature cuisinière','طلب الانضمام'))),body:Center(child:FilledButton(onPressed:()=>context.go('/login?next=/cook/apply'),child:Text(_tr(context,'Sign in first','Connectez-vous','سجل الدخول أولا')))));
     return Scaffold(
-      appBar: AppBar(title: Text(_tr(context, 'A little about your kitchen', 'Un peu sur votre cuisine', 'شوية على المطبخ ديالك'))),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            children: [
-              const Icon(Icons.soup_kitchen_rounded, size: 54),
-              const SizedBox(height: 14),
-              Text(_tr(context, 'Bring your homemade food to your neighborhood', 'Partagez votre cuisine maison avec votre quartier', 'شارك ماكلة الدار مع الجيران ديالك'),
-                  style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Text(_tr(context, 'Tell us a little about your kitchen. Our team will review your application before your cook profile and menu become public.', 'Présentez-nous votre cuisine. Notre équipe examinera votre candidature avant de publier votre profil et votre menu.', 'عرفنا شوية على المطبخ ديالك. الفريق غادي يراجع الطلب قبل ما ينشر الملف والقائمة ديالك.'),
-                  style: Theme.of(context).textTheme.bodyMedium),
-              const SizedBox(height: 24),
-              TextFormField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: _tr(context, 'Your name', 'Votre nom', 'الاسم ديالك')),
-                validator: (v) => v == null || v.trim().length < 2 ? _tr(context, 'Enter your name.', 'Saisissez votre nom.', 'دخل الاسم ديالك.') : null,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _neighborhood,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: _tr(context, 'Neighborhood / city', 'Quartier / ville', 'الحي / المدينة')),
-                validator: (v) => v == null || v.trim().length < 2 ? _tr(context, 'Enter your neighborhood.', 'Saisissez votre quartier.', 'دخل الحي ديالك.') : null,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _cuisine,
-                decoration: InputDecoration(labelText: _tr(context, 'What do you love cooking?', 'Qu’aimez-vous cuisiner ?', 'شنو كتعجبك تطيب؟')),
-                validator: (v) => v == null || v.trim().isEmpty ? _tr(context, 'Tell us what you cook.', 'Indiquez ce que vous cuisinez.', 'قول لينا شنو كطيب.') : null,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _bio,
-                minLines: 3,
-                maxLines: 5,
-                decoration: InputDecoration(
-                  labelText: _tr(context, 'About your cooking', 'À propos de votre cuisine', 'على الماكلة ديالك'),
-                  hintText: _tr(context, 'Your recipes, experience and what makes your food special…', 'Vos recettes, votre expérience et ce qui rend votre cuisine unique…', 'الوصفات ديالك والتجربة وشنو كيميز الماكلة ديالك…'),
-                  alignLabelWithHint: true,
-                ),
-                validator: (v) => v == null || v.trim().length < 20 ? _tr(context, 'Please write at least 20 characters.', 'Écrivez au moins 20 caractères.', 'كتب على الأقل 20 حرف.') : null,
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _busy ? null : _submit,
-                child: _busy
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_tr(context, 'Send my introduction', 'Envoyer ma présentation', 'صيفط التعريف ديالي')),
-              ),
-              const SizedBox(height: 10),
-              Text(_tr(context, 'You can keep browsing as a buyer while your application is reviewed.', 'Vous pouvez continuer à utiliser Koulfdar comme acheteur pendant l’examen.', 'تقدر تبقى تتصفح Koulfdar كمشتري حتى يتراجع الطلب ديالك.'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ),
-      ),
+      appBar:AppBar(title:Text(_tr(context,'Set up your kitchen','Présentez votre cuisine','إعداد مطبخك'))),
+      body:SafeArea(child:Form(key:_form,child:ListView(padding:const EdgeInsets.fromLTRB(20,12,20,32),children:[
+        Text(_tr(context,'Let’s build your kitchen profile','Créons votre profil cuisine','لنُنشئ ملف مطبخك'),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),
+        const SizedBox(height:8),
+        Text(_tr(context,'These details help nearby customers discover your food and help us review your kitchen. Your exact address is used for location and is not displayed publicly.','Ces informations aident les clients proches à découvrir vos plats. Votre adresse exacte reste privée.','تساعد هذه المعلومات الزبائن القريبين على اكتشاف أطباقك. عنوانك الدقيق يبقى خاصا.')),
+        const SizedBox(height:22),
+        TextFormField(controller:_name,textCapitalization:TextCapitalization.words,decoration:InputDecoration(labelText:_tr(context,'Your full name','Votre nom complet','اسمك الكامل'),prefixIcon:const Icon(Icons.person_outline)),validator:(v)=>v==null||v.trim().length<2?_tr(context,'Enter your name.','Saisissez votre nom.','أدخل اسمك.'):null),
+        const SizedBox(height:14),
+        TextFormField(controller:_cuisine,decoration:InputDecoration(labelText:_tr(context,'What do you cook?','Que cuisinez-vous ?','ماذا تطبخ؟'),prefixIcon:const Icon(Icons.restaurant_menu)),validator:(v)=>v==null||v.trim().isEmpty?_tr(context,'Tell us your specialties.','Indiquez vos spécialités.','أخبرنا عن تخصصاتك.'):null),
+        const SizedBox(height:20),
+        Text(_tr(context,'Kitchen location','Adresse de la cuisine','موقع المطبخ'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+        const SizedBox(height:8),
+        FilledButton.tonalIcon(onPressed:_locating?null:_positionMe,icon:_locating?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.my_location),label:Text(_tr(context,'Position me','Me localiser','حدد موقعي'))),
+        if(_latitude!=null&&_longitude!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text('GPS: '+_latitude!.toStringAsFixed(6)+', '+_longitude!.toStringAsFixed(6),style:Theme.of(context).textTheme.bodySmall)),
+        const SizedBox(height:12),
+        TextFormField(controller:_city,textCapitalization:TextCapitalization.words,decoration:InputDecoration(labelText:_tr(context,'City','Ville','المدينة'),prefixIcon:const Icon(Icons.location_city)),validator:(v)=>v==null||v.trim().length<2?_tr(context,'Enter your city.','Saisissez votre ville.','أدخل مدينتك.'):null),
+        const SizedBox(height:12),
+        TextFormField(controller:_address,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tr(context,'Exact kitchen address','Adresse exacte de la cuisine','العنوان الدقيق للمطبخ'),hintText:_tr(context,'Street, building, floor, apartment…','Rue, immeuble, étage, appartement…','الشارع، المبنى، الطابق، الشقة…'),prefixIcon:const Icon(Icons.home_outlined)),validator:(v)=>v==null||v.trim().length<5?_tr(context,'Enter the exact kitchen address.','Saisissez l’adresse exacte.','أدخل العنوان الدقيق.'):null),
+        const SizedBox(height:20),
+        TextFormField(controller:_bio,minLines:3,maxLines:5,decoration:InputDecoration(labelText:_tr(context,'Tell customers about your cooking','Présentez votre cuisine','حدث الزبائن عن طبخك'),hintText:_tr(context,'Your recipes, experience and what makes your food special…','Vos recettes et votre expérience…','وصفاتك وخبرتك وما يميز طعامك…')),validator:(v)=>v==null||v.trim().length<20?_tr(context,'Write at least 20 characters.','Écrivez au moins 20 caractères.','اكتب 20 حرفا على الأقل.'):null),
+        const SizedBox(height:24),
+        FilledButton(onPressed:_busy?null:_submit,child:_busy?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2)):Text(_tr(context,'Submit kitchen for review','Envoyer la cuisine pour validation','إرسال المطبخ للمراجعة'))),
+      ]))),
     );
   }
 }
