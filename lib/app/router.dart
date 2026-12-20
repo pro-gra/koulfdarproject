@@ -13,6 +13,7 @@ import '../features/chef_studio/chef_studio_screen.dart';
 import '../features/chef_studio/chef_location_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/splash/splash_screen.dart';
+import '../features/chat/order_chat_screen.dart';
 
 Page<void> _page(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
@@ -77,6 +78,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/chef/studio',
         pageBuilder: (context, state) => _page(state, ChefStudioScreen(key: state.pageKey, initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0)),
+      ),
+      GoRoute(
+        path: '/chat/:orderId',
+        pageBuilder: (context, state) => _page(
+          state,
+          OrderChatScreen(orderId: state.pathParameters['orderId']!),
+        ),
       ),
       GoRoute(
         path: '/admin',
