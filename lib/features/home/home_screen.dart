@@ -524,41 +524,159 @@ class StudioOrdersPage extends ConsumerWidget {
 
 class StudioDishesPage extends ConsumerWidget {
   const StudioDishesPage();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dishes = ref.watch(studioDishesProvider);
+    final approved = dishes.where((dish) =>
+        dish.moderationStatus == 'available' ||
+        dish.moderationStatus == 'paused').toList()
+      ..sort((a, b) => a.title.en.toLowerCase().compareTo(b.title.en.toLowerCase()));
+    final availableCount = approved.where((dish) => dish.isActive).length;
+    final hiddenCount = approved.length - availableCount;
+    final pendingCount = dishes.where((dish) =>
+        dish.moderationStatus == 'pending' ||
+        dish.moderationStatus == 'draft').length;
+
     return PageFrame(
-      title: tr(context, 'Your dishes', 'Vos plats', 'الأطباق ديالك'),
+      title: tr(context, 'My menu', 'Mon menu', 'قائمتي'),
       fab: FloatingActionButton.extended(
         onPressed: () => dishEditor(context, ref),
         icon: const Icon(Icons.add),
-        label: Text(tr(context, 'Add dish', 'Ajouter un plat', 'زيد طبق')),
+        label: Text(tr(context, 'Add meal', 'Ajouter un plat', 'أضف وجبة')),
       ),
-      child: ListView.separated(
-        padding: const EdgeInsets.all(18),
-        itemCount: dishes.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final dish = dishes[index];
-          return Card(
-            child: ListTile(
-              leading: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: AppImage(url: dish.cover, width: 55, height: 55),
+      child: dishes.isEmpty
+          ? EmptyView(
+              title: tr(context, 'Your menu is waiting', 'Votre menu vous attend', 'القائمة ديالك كتسناك'),
+              subtitle: tr(
+                context,
+                'Add each meal once. It will stay saved here, so later you only need to switch availability on or off.',
+                'Ajoutez chaque plat une seule fois. Il restera ici : vous pourrez ensuite activer ou désactiver sa disponibilité.',
+                'زيد كل وجبة غير مرة وحدة. غادي تبقى محفوظة هنا، ومن بعد غير فعل أو وقف التوفر ديالها.',
               ),
-              title: Text(dish.title.of(Localizations.localeOf(context))),
-              subtitle: Text(dish.price.toString() + ' MAD'),
-              trailing: dish.moderationStatus == 'pending' || dish.moderationStatus == 'draft'
-                  ? const Chip(label: Text('Awaiting review'))
-                  : Switch(
-                      value: dish.isActive,
-                      onChanged: (value) => ref.read(studioDishesProvider.notifier).setActive(dish.id, value),
+              icon: Icons.menu_book_outlined,
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: context.softFill,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: context.borderColor),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(context, 'Your saved meals', 'Vos plats enregistrés', 'الوجبات المحفوظة'),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        tr(
+                          context,
+                          'Keep your menu ready. Turn a meal on when you can prepare it, and turn it off when it is not available.',
+                          'Gardez votre menu prêt. Activez un plat quand vous pouvez le préparer et désactivez-le lorsqu’il n’est plus disponible.',
+                          'خلي القائمة واجدة. فعل الوجبة ملي تقدر توجدها، ووقفها ملي ما تبقاش متوفرة.',
+                        ),
+                        style: TextStyle(color: context.mutedColor, fontSize: 12),
+                      ),
+                      const SizedBox(height: 13),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          Chip(
+                            avatar: const Icon(Icons.check_circle_outline, size: 17),
+                            label: Text('$availableCount ${tr(context, 'available', 'disponibles', 'متوفرة')}'),
+                          ),
+                          Chip(
+                            avatar: const Icon(Icons.pause_circle_outline, size: 17),
+                            label: Text('$hiddenCount ${tr(context, 'turned off', 'désactivés', 'متوقفة')}'),
+                          ),
+                          if (pendingCount > 0)
+                            Chip(
+                              avatar: const Icon(Icons.hourglass_top, size: 17),
+                              label: Text('$pendingCount ${tr(context, 'in review', 'en validation', 'قيد المراجعة')}'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ...dishes.map((dish) {
+                  final waiting = dish.moderationStatus == 'pending' ||
+                      dish.moderationStatus == 'draft';
+                  final busy = ValueNotifier<bool>(false);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: AppImage(url: dish.cover, width: 76, height: 76),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    dish.title.of(Localizations.localeOf(context)),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w900),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text('${dish.price} MAD', style: TextStyle(color: context.inkPrimary, fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    waiting
+                                        ? tr(context, 'Waiting for admin approval', 'En attente de validation', 'في انتظار موافقة الإدارة')
+                                        : dish.isActive
+                                            ? tr(context, 'Visible to customers', 'Visible aux clients', 'ظاهرة للزبائن')
+                                            : tr(context, 'Hidden from customers', 'Masqué aux clients', 'مخفية عن الزبائن'),
+                                    style: TextStyle(fontSize: 11, color: waiting ? context.mutedColor : dish.isActive ? context.successColor : context.mutedColor),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (waiting)
+                              const Chip(label: Text('Review'))
+                            else
+                              StatefulBuilder(
+                                builder: (switchContext, setSwitchState) => Switch.adaptive(
+                                  value: dish.isActive,
+                                  onChanged: (value) async {
+                                    setSwitchState(() {});
+                                    try {
+                                      await ref.read(studioDishesProvider.notifier).setActive(dish.id, value);
+                                    } catch (error) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text(error.toString())),
+                                        );
+                                      }
+                                    }
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
-              onTap: () => dishEditor(context, ref, existing: dish),
+                  );
+                }),
+              ],
             ),
-          );
-        },
-      ),
     );
   }
 }
