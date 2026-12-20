@@ -62,7 +62,11 @@ service cloud.firestore {
       allow update: if isAdmin() || (signedIn()
         && resource.data.cookId == request.auth.uid
         && request.resource.data.cookId == request.auth.uid
-        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true);
+        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true
+        && ((resource.data.status in ['pending', 'draft']
+              && request.resource.data.status == resource.data.status)
+          || (resource.data.status in ['available', 'paused']
+              && request.resource.data.status in ['available', 'paused'])));
       allow delete: if isAdmin() || (signedIn()
         && resource.data.cookId == request.auth.uid
         && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true);
