@@ -27,7 +27,7 @@ class RoleWelcomeScreen extends ConsumerWidget {
     final session = ref.read(sessionProvider);
     if (session.signedIn && session.cookStatus == CookStatus.approved) {
       await ref.read(sessionProvider.notifier).switchRole(AppRole.cook);
-      if (context.mounted) context.go('/b/home');
+      if (context.mounted) context.go('/chef/studio');
       return;
     }
     if (session.signedIn && session.cookStatus == CookStatus.pending) {
