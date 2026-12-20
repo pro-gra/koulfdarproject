@@ -17,7 +17,6 @@ String _copy(BuildContext context, String en, String fr, String ar) {
 class RoleWelcomeScreen extends ConsumerWidget {
   const RoleWelcomeScreen({super.key});
 
-  @override
   Future<void> _chooseBuyer(BuildContext context, WidgetRef ref) async {
     final session = ref.read(sessionProvider);
     if (session.signedIn) await ref.read(sessionProvider.notifier).switchRole(AppRole.buyer);
