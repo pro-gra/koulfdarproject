@@ -129,7 +129,19 @@ service cloud.firestore {
 
     match /reviews/{reviewId} {
       allow read: if isAdmin() || resource.data.isPublic == true;
-      allow write: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.orderId == reviewId
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 500
+        && request.resource.data.isPublic == true
+        && get(/databases/$(database)/documents/orders/$(reviewId)).data.buyerId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(reviewId)).data.status == 'completed'
+        && get(/databases/$(database)/documents/orders/$(reviewId)).data.cookId == request.resource.data.cookId;
+      allow update, delete: if isAdmin();
     }
 
     match /orders/{orderId} {
