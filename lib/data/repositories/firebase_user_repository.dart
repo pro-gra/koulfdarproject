@@ -35,10 +35,13 @@ class FirebaseUserRepository {
           'updatedAt': now,
         });
       } else {
-        transaction.set(ref, <String, dynamic>{
-          'phoneNumber': user.phoneNumber,
-          'updatedAt': now,
-        }, SetOptions(merge: true));
+        final updates = <String, dynamic>{'updatedAt': now};
+        if (user.phoneNumber != null) updates['phoneNumber'] = user.phoneNumber;
+        if (user.displayName != null && user.displayName!.trim().isNotEmpty) {
+          updates['displayName'] = user.displayName;
+        }
+        if (user.photoURL != null) updates['photoUrl'] = user.photoURL;
+        transaction.set(ref, updates, SetOptions(merge: true));
       }
     });
   }
