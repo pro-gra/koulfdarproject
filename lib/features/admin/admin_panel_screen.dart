@@ -326,7 +326,50 @@ class _CollectionList extends StatelessWidget {
           Card(child: ListTile(
             title: Text((doc.data()['name'] ?? doc.data()['displayName'] ?? doc.data()['title'] ?? doc.id).toString()),
             subtitle: Text('ID: ${doc.id}'),
-            trailing: Text((doc.data()['status'] ?? doc.data()['role'] ?? '').toString()),
+            trailing: collection == 'cooks'
+                ? PopupMenuButton<String>(
+                    onSelected: (value) async {
+                      final updates = <String, dynamic>{'updatedAt': FieldValue.serverTimestamp()};
+                      if (value == 'pause') updates['isPaused'] = true;
+                      if (value == 'resume') updates['isPaused'] = false;
+                      if (value == 'unpublish') updates['isPublished'] = false;
+                      if (value == 'publish') updates['isPublished'] = true;
+                      try {
+                        await doc.reference.update(updates);
+                      } catch (e) {
+                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Chef update failed: $e')));
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      if (doc.data()['isPaused'] == true)
+                        const PopupMenuItem(value: 'resume', child: Text('Resume kitchen'))
+                      else
+                        const PopupMenuItem(value: 'pause', child: Text('Pause kitchen')),
+                      if (doc.data()['isPublished'] == true)
+                        const PopupMenuItem(value: 'unpublish', child: Text('Unpublish profile'))
+                      else
+                        const PopupMenuItem(value: 'publish', child: Text('Publish profile')),
+                    ],
+                  )
+                : collection == 'orders'
+                    ? PopupMenuButton<String>(
+                        onSelected: (value) async {
+                          try {
+                            await doc.reference.update({
+                              'status': value,
+                              'updatedAt': FieldValue.serverTimestamp(),
+                              'adminUpdatedBy': FirebaseAuth.instance.currentUser?.uid,
+                            });
+                          } catch (e) {
+                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Order update failed: $e')));
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'cancelledByAdmin', child: Text('Cancel order')),
+                          PopupMenuItem(value: 'completed', child: Text('Mark completed')),
+                        ],
+                      )
+                    : Text((doc.data()['status'] ?? doc.data()['role'] ?? '').toString()),
           )),
       ]);
     },
