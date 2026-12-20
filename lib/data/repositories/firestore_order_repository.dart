@@ -93,6 +93,26 @@ class FirestoreOrderRepository {
         }).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      // A private buyer/chef conversation is created only after acceptance.
+      // The order ID is also the chat ID, so both sides always open the same thread.
+      final chatRef = _db.collection('chats').doc(id);
+      if (status == OrderStatus.accepted) {
+        transaction.set(chatRef, {
+          'orderId': id,
+          'buyerId': order.buyerId,
+          'cookId': order.cookId,
+          'participants': [order.buyerId, order.cookId],
+          'isOpen': true,
+          'lastMessage': '',
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else if (status == OrderStatus.completed) {
+        transaction.set(chatRef, {
+          'isOpen': false,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
     });
   }
 
