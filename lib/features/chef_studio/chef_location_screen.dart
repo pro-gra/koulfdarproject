@@ -36,9 +36,10 @@ class _ChefLocationScreenState extends State<ChefLocationScreen>{
       if(permission==LocationPermission.denied)permission=await Geolocator.requestPermission();
       if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever)throw StateError('Location permission was not granted.');
       final p=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.best));
-      final marks=await placemarkFromCoordinates(p.latitude,p.longitude);
-      final m=marks.isEmpty?null:marks.first;
-      final city=[m?.locality,m?.subAdministrativeArea,m?.administrativeArea].whereType<String>().where((s)=>s.trim().isNotEmpty).firstOrNull;
+      Placemark? m;
+      try { final marks=await placemarkFromCoordinates(p.latitude,p.longitude); if(marks.isNotEmpty)m=marks.first; } catch (_) {}
+      final cityParts=[m?.locality,m?.subAdministrativeArea,m?.administrativeArea].whereType<String>().where((s)=>s.trim().isNotEmpty).toList();
+      final city=cityParts.isEmpty?null:cityParts.first;
       final address=[m?.street,m?.subLocality,m?.locality].whereType<String>().where((s)=>s.trim().isNotEmpty).toSet().join(', ');
       setState(() {\n        _lat=p.latitude;\n        _lng=p.longitude;\n        if(city!=null)_city.text=city;\n        if(address.isNotEmpty)_address.text=address;\n      });
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
