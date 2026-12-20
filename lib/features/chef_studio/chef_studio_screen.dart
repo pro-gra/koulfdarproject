@@ -6,7 +6,7 @@ import '../../data/models/order.dart';
 import '../../data/providers/orders_providers.dart';
 import '../../data/providers/session_providers.dart';
 import '../../data/providers/studio_providers.dart';
-import '../home/home_screen.dart' show StudioOrdersPage, StudioDishesPage, EarningsPage, OrderTile, tr;
+import '../home/home_screen.dart' show StudioOrdersPage, StudioDishesPage, EarningsPage, OrderTile, dishEditor, tr;
 
 /// A chef-only workspace. Buyer marketplace pages are not mounted here.
 class ChefStudioScreen extends ConsumerStatefulWidget {
@@ -68,7 +68,7 @@ class _ChefDashboard extends ConsumerWidget {
       if(orders.isEmpty) const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('New orders will appear here.')))
       else ...orders.take(5).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:OrderTile(order:o,cookMode:true))),
       const SizedBox(height:14),
-      FilledButton.icon(onPressed:()=>context.go('/chef/studio?tab=2'),icon:const Icon(Icons.add),label:Text(tr(context,'Add today’s dish','Ajouter le plat du jour','أضف طبق اليوم'))),
+      FilledButton.icon(onPressed:()=>dishEditor(context,ref),icon:const Icon(Icons.add),label:Text(tr(context,'Add today’s dish','Ajouter le plat du jour','أضف طبق اليوم'))),
     ]);
   }
 }
@@ -84,7 +84,8 @@ class _ChefSettings extends ConsumerWidget {
     Text(tr(context,'Your kitchen workspace','Votre espace cuisine','مساحة مطبخك'),style:Theme.of(context).textTheme.headlineSmall),
     Text(tr(context,'Manage your menu, availability, incoming orders and sales from this dedicated chef space.','Gérez votre menu, vos disponibilités, commandes et ventes depuis cet espace dédié.','سير القائمة والتوفر والطلبات والمبيعات من فضاء الطباخ الخاص بك.')),
     const SizedBox(height:20),
-    ListTile(leading:const Icon(Icons.location_on_outlined),title:const Text('Kitchen address'),subtitle:const Text('View or update your private GPS location and address'),trailing:const Icon(Icons.chevron_right),onTap:()=>context.push('/chef/location')),
+    ListTile(leading:const Icon(Icons.storefront_outlined),title:Text(tr(context,'Kitchen profile','Profil de la cuisine','ملف المطبخ')),subtitle:Text(tr(context,'Name, chef details, story, cuisine and delivery settings','Nom, profil, présentation, cuisine et livraison','اسم المطبخ ومعلومات الطباخ والتوصيل')),trailing:const Icon(Icons.chevron_right),onTap:()=>context.push('/chef/profile')),
+    ListTile(leading:const Icon(Icons.location_on_outlined),title:Text(tr(context,'Kitchen address','Adresse de la cuisine','عنوان المطبخ')),subtitle:Text(tr(context,'View or update your private GPS location and address','Modifier votre position GPS et votre adresse privée','تحديث الموقع والعنوان الخاص')),trailing:const Icon(Icons.chevron_right),onTap:()=>context.push('/chef/location')),
     const SizedBox(height:20),
     OutlinedButton.icon(onPressed:() async {await ref.read(sessionProvider.notifier).signOut();ref.invalidate(ordersProvider);if(context.mounted)context.go('/welcome');},icon:const Icon(Icons.logout),label:Text(tr(context,'Sign out','Déconnexion','تسجيل الخروج'))),
   ]);
