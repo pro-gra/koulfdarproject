@@ -37,17 +37,19 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.userId == userId
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['phoneNumber', 'name', 'neighborhood', 'bio', 'cuisine', 'status', 'updatedAt']));
+          .hasOnly(['phoneNumber', 'name', 'neighborhood', 'bio', 'cuisine', 'exactAddress', 'latitude', 'longitude', 'status', 'updatedAt']));
       allow delete: if isAdmin();
     }
 
     match /cooks/{cookId} {
       allow read: if isAdmin() || resource.data.isPublished == true
         || (signedIn() && request.auth.uid == cookId);
-      allow create, update, delete: if isAdmin()
+      allow create: if isAdmin();
+      allow update: if isAdmin()
         || (signedIn() && request.auth.uid == cookId
           && resource.data.isApproved == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPaused', 'updatedAt']));
+      allow delete: if isAdmin();
     }
 
     match /dishes/{dishId} {
