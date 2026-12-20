@@ -77,6 +77,9 @@ class FirebaseUserRepository {
     required String neighborhood,
     required String bio,
     required String cuisine,
+    required String exactAddress,
+    required double latitude,
+    required double longitude,
   }) async {
     final ref = _firestore.collection('cookApplications').doc(user.uid);
     final existing = await ref.get();
@@ -87,6 +90,9 @@ class FirebaseUserRepository {
       'neighborhood': neighborhood.trim(),
       'bio': bio.trim(),
       'cuisine': cuisine.trim(),
+      'exactAddress': exactAddress.trim(),
+      'latitude': latitude,
+      'longitude': longitude,
       'status': 'pending',
       'updatedAt': FieldValue.serverTimestamp(),
     };
