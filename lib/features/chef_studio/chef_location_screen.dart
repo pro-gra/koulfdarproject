@@ -41,7 +41,12 @@ class _ChefLocationScreenState extends State<ChefLocationScreen>{
       final cityParts=[m?.locality,m?.subAdministrativeArea,m?.administrativeArea].whereType<String>().where((s)=>s.trim().isNotEmpty).toList();
       final city=cityParts.isEmpty?null:cityParts.first;
       final address=[m?.street,m?.subLocality,m?.locality].whereType<String>().where((s)=>s.trim().isNotEmpty).toSet().join(', ');
-      setState(() {\n        _lat=p.latitude;\n        _lng=p.longitude;\n        if(city!=null)_city.text=city;\n        if(address.isNotEmpty)_address.text=address;\n      });
+      setState(() {
+        _lat=p.latitude;
+        _lng=p.longitude;
+        if(city!=null)_city.text=city;
+        if(address.isNotEmpty)_address.text=address;
+      });
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
     finally{if(mounted)setState(()=>_busy=false);}
   }
