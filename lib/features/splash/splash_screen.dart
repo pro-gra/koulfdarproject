@@ -58,7 +58,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         // is temporarily unavailable; the profile screen can retry later.
       }
       if (!mounted) return;
-      context.go('/b/home');
+      context.go('/welcome');
       return;
     }
     if (!mounted) return;
