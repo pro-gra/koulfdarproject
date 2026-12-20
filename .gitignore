@@ -45,4 +45,5 @@ app.*.map.json
 /android/app/release
 
 # Local Firebase Admin SDK credentials (never commit service-account keys)
-/admin-tools/*.json
+/admin-tools/service-account*.json
+/admin-tools/*admin-key*.json
