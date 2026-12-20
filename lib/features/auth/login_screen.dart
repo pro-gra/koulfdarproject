@@ -42,7 +42,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   _LoginStep _step = _LoginStep.phone;
   bool _invalid = false;
   bool _busy = false;
-  String _code = '';\n  String _countryCode = '+212';
+  String _code = '';
+  String _countryCode = '+212';
   String? _verificationId;
   ConfirmationResult? _webConfirmation;
   int _seconds = 0;
