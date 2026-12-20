@@ -652,7 +652,7 @@ class OrderTile extends ConsumerWidget{
    if(cookMode&&order.status.isActive)...[const SizedBox(height:10),Row(children:[if(order.status==OrderStatus.requested)Expanded(child:OutlinedButton(onPressed:()=>ref.read(ordersProvider.notifier).decline(order.id),child:Text(tr(context,'Decline','Refuser','رفض')))),if(order.status==OrderStatus.requested)const SizedBox(width:8),Expanded(child:ElevatedButton(onPressed:()=>ref.read(ordersProvider.notifier).advance(order.id),child:Text(nextStatus(context,order.status))))]) ]
    else if(!cookMode&&order.status==OrderStatus.requested)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>ref.read(ordersProvider.notifier).cancelByBuyer(order.id),child:Text(tr(context,'Cancel request','Annuler','إلغاء الطلب'))))
    else if(!cookMode&&order.status==OrderStatus.completed&&order.rating==null)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>rateDialog(context,ref,order.id),child:Text(tr(context,'Rate this cook','Évaluer','قيم الطباخة')))),
-   if([OrderStatus.accepted,OrderStatus.preparing,OrderStatus.ready,OrderStatus.completed].contains(order.status))
+   if([OrderStatus.accepted,OrderStatus.declined,OrderStatus.preparing,OrderStatus.ready,OrderStatus.completed].contains(order.status))
      Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(
        onPressed:()=>context.push('/chat/${order.id}'),
        icon:const Icon(Icons.chat_bubble_outline_rounded,size:18),
