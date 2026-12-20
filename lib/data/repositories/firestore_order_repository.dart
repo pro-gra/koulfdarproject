@@ -117,7 +117,7 @@ class FirestoreOrderRepository {
     });
   }
 
-  Future<void> rate(String id, int stars) async {
+  Future<void> rate(String id, int stars, {String comment = ''}) async {
     final user = _auth.currentUser;
     if (user == null) throw StateError('Sign in is required.');
     final ref = _orders.doc(id);
@@ -127,9 +127,21 @@ class FirestoreOrderRepository {
           snapshot.data()?['status'] != OrderStatus.completed.name) {
         throw StateError('Only the buyer can rate a completed order.');
       }
+      final rating = stars.clamp(1, 5).toInt();
+      final reviewRef = _db.collection('reviews').doc(id);
       transaction.update(ref, {
-        'rating': stars.clamp(1, 5).toInt(),
+        'rating': rating,
         'updatedAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(reviewRef, {
+        'orderId': id,
+        'cookId': snapshot.data()?['cookId'],
+        'buyerId': user.uid,
+        'authorName': snapshot.data()?['buyerName'] ?? 'Koulfdar customer',
+        'rating': rating,
+        'comment': comment.trim(),
+        'isPublic': true,
+        'createdAt': FieldValue.serverTimestamp(),
       });
     });
   }
