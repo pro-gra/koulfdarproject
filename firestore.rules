@@ -81,6 +81,45 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true);
     }
 
+    match /chats/{orderId} {
+      function isParticipant() {
+        return signedIn() && request.auth.uid in resource.data.participants;
+      }
+      allow read: if isAdmin() || isParticipant();
+      // Chat is created in the same transaction that accepts the order.
+      allow create: if signedIn()
+        && request.resource.data.orderId == orderId
+        && request.auth.uid == request.resource.data.cookId
+        && request.resource.data.participants.hasAll([
+          request.resource.data.buyerId, request.resource.data.cookId
+        ])
+        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.status == 'accepted'
+        && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.cookId == request.auth.uid;
+      allow update: if isParticipant()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lastMessage', 'lastMessageAt', 'updatedAt', 'isOpen'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isOpen'])
+          || (request.auth.uid == resource.data.cookId
+            && request.resource.data.isOpen == false
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'completed'));
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isAdmin()
+          || (signedIn() && request.auth.uid in
+            get(/databases/$(database)/documents/chats/$(orderId)).data.participants);
+        allow create: if signedIn()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 4000
+          && get(/databases/$(database)/documents/chats/$(orderId)).data.isOpen == true
+          && request.auth.uid in
+            get(/databases/$(database)/documents/chats/$(orderId)).data.participants;
+        allow update, delete: if false;
+      }
+    }
+
     match /reviews/{reviewId} {
       allow read: if isAdmin() || resource.data.isPublic == true;
       allow write: if isAdmin();
