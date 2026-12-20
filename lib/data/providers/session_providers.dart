@@ -72,6 +72,9 @@ class SessionController extends Notifier<Session> {
     required String neighborhood,
     required String bio,
     required String cuisine,
+    required String exactAddress,
+    required double latitude,
+    required double longitude,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('Sign in before applying to become a cook.');
@@ -81,6 +84,9 @@ class SessionController extends Notifier<Session> {
       neighborhood: neighborhood,
       bio: bio,
       cuisine: cuisine,
+      exactAddress: exactAddress,
+      latitude: latitude,
+      longitude: longitude,
     );
     state = state.copyWith(
       name: name,
