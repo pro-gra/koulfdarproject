@@ -610,7 +610,6 @@ class StudioDishesPage extends ConsumerWidget {
                 ...dishes.map((dish) {
                   final waiting = dish.moderationStatus == 'pending' ||
                       dish.moderationStatus == 'draft';
-                  final busy = ValueNotifier<bool>(false);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Card(
@@ -652,22 +651,19 @@ class StudioDishesPage extends ConsumerWidget {
                             if (waiting)
                               const Chip(label: Text('Review'))
                             else
-                              StatefulBuilder(
-                                builder: (switchContext, setSwitchState) => Switch.adaptive(
-                                  value: dish.isActive,
-                                  onChanged: (value) async {
-                                    setSwitchState(() {});
-                                    try {
-                                      await ref.read(studioDishesProvider.notifier).setActive(dish.id, value);
-                                    } catch (error) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(content: Text(error.toString())),
-                                        );
-                                      }
+                              Switch.adaptive(
+                                value: dish.isActive,
+                                onChanged: (value) async {
+                                  try {
+                                    await ref.read(studioDishesProvider.notifier).setActive(dish.id, value);
+                                  } catch (error) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(error.toString())),
+                                      );
                                     }
-                                  },
-                                ),
+                                  }
+                                },
                               ),
                           ],
                         ),
