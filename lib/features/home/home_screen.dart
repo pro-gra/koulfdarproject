@@ -692,103 +692,163 @@ void rateDialog(BuildContext context,WidgetRef ref,String id){int stars=5;showDi
 void showFilters(BuildContext context,WidgetRef ref){final old=ref.read(searchFiltersProvider);int price=old.maxPrice;double rating=old.minRating;bool today=old.availableToday;showModalBottomSheet<void>(context:context,isScrollControlled:true,showDragHandle:true,builder:(s)=>StatefulBuilder(builder:(c,set)=>Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(c,'Refine your search','Affiner la recherche','صفي البحث'),style:Theme.of(c).textTheme.titleLarge),Text(tr(c,'Maximum price','Prix maximum','أقصى ثمن')+' · '+price.toString()+' MAD'),Slider(value:price.toDouble(),min:20,max:120,divisions:20,onChanged:(v)=>set(()=>price=v.round())),Text(tr(c,'Minimum rating','Note minimale','أقل تقييم')),Slider(value:rating,min:0,max:5,divisions:5,onChanged:(v)=>set(()=>rating=v)),SwitchListTile(value:today,title:Text(tr(c,'Available today','Disponible aujourd’hui','متوفر اليوم')),onChanged:(v)=>set(()=>today=v)),Row(children:[Expanded(child:OutlinedButton(onPressed:(){ref.read(searchFiltersProvider.notifier).reset();Navigator.pop(s);},child:Text(tr(c,'Reset','Réinitialiser','إعادة')))),const SizedBox(width:10),Expanded(child:ElevatedButton(onPressed:(){ref.read(searchFiltersProvider.notifier).set(old.copyWith(maxPrice:price,minRating:rating,availableToday:today));Navigator.pop(s);},child:Text(tr(c,'Apply','Appliquer','طبق'))))])]))));}
 void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
   final user = FirebaseAuth.instance.currentUser;
-  if (user == null) {
-    context.go('/login');
-    return;
-  }
+  if (user == null) { context.go('/login'); return; }
   final title = TextEditingController(text: existing?.title.en ?? '');
-  final desc = TextEditingController(text: existing?.description.en ?? '');
+  final description = TextEditingController(text: existing?.description.en ?? '');
   final price = TextEditingController(text: existing?.price.toString() ?? '');
-  final photo = TextEditingController(text: existing?.cover ?? '');
-  var category = existing?.category ?? DishCategory.ready;
+  const ingredientOptions = <String>[
+    'Chicken','Beef','Lamb','Fish','Shrimp','Potatoes','Carrots','Tomatoes',
+    'Onions','Garlic','Olive oil','Olives','Preserved lemon','Coriander',
+    'Parsley','Couscous','Chickpeas','Lentils','Almonds','Peanuts','Eggs',
+    'Milk','Butter','Wheat','Zucchini','Pumpkin','Raisins','Honey','Sesame',
+  ];
+  final selectedIngredients = <String>{
+    ...(existing?.ingredients.en.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty) ?? const <String>[]),
+  };
+  final selectedTags = <DietaryTag>{...?existing?.tags};
+  var category = existing?.category ?? DishCategory.tajine;
+  var portions = existing?.portions ?? 2;
+  var quantity = existing?.quantityLeft ?? 10;
+  var prepMinutes = existing?.prepMinutes ?? 45;
+  var availableToday = existing?.availableToday ?? true;
 
   showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheet) => StatefulBuilder(
-      builder: (context, setSheet) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                existing == null ? tr(context, 'Add a dish', 'Ajouter un plat', 'زيد طبق') : tr(context, 'Edit dish', 'Modifier le plat', 'بدل الطبق'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: tr(context, 'Dish name', 'Nom du plat', 'اسم الطبق'))),
-              const SizedBox(height: 9),
-              TextField(controller: desc, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: tr(context, 'Description', 'Description', 'الوصف'))),
-              const SizedBox(height: 9),
-              TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price (MAD)')),
-              const SizedBox(height: 9),
-              TextField(controller: photo, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Food photo URL (optional)')),
-              const SizedBox(height: 9),
-              DropdownButtonFormField<DishCategory>(
-                value: category,
-                decoration: InputDecoration(labelText: tr(context, 'Category', 'Catégorie', 'الصنف')),
-                items: DishCategory.values.map((value) => DropdownMenuItem(
-                  value: value,
-                  child: Text(cat(context, value)),
-                )).toList(),
-                onChanged: (value) { if (value != null) setSheet(() => category = value); },
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final amount = int.tryParse(price.text.trim());
-                    if (title.text.trim().isEmpty || amount == null || amount <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(tr(context, 'Enter a dish name and a valid price.', 'Saisissez un nom et un prix valide.', 'دخل اسم الطبق وثمن صحيح.'))),
-                      );
-                      return;
-                    }
-                    final dish = Dish(
-                      id: existing?.id ?? ref.read(studioDishesProvider.notifier).newId(),
-                      cookId: user.uid,
-                      title: LocalizedText(title.text.trim(), title.text.trim(), title.text.trim()),
-                      description: LocalizedText(desc.text.trim(), desc.text.trim(), desc.text.trim()),
-                      ingredients: existing?.ingredients ?? const LocalizedText.same(''),
-                      photos: photo.text.trim().isEmpty ? (existing?.photos ?? const <String>[]) : <String>[photo.text.trim()],
-                      price: amount,
-                      portions: existing?.portions ?? 1,
-                      category: category,
-                      tags: existing?.tags ?? const <DietaryTag>{},
-                      availableToday: existing?.availableToday ?? true,
-                      quantityLeft: existing?.quantityLeft ?? 10,
-                      prepMinutes: existing?.prepMinutes ?? 45,
-                      ratingAvg: existing?.ratingAvg ?? 0,
-                      ratingCount: existing?.ratingCount ?? 0,
-                      isActive: existing?.isActive ?? true,
-                      isNew: existing == null,
-                      mode: existing?.mode ?? AvailabilityMode.daily,
-                      days: existing?.days ?? const <int>{1, 2, 3, 4, 5, 6, 7},
-                    );
-                    try {
-                      await ref.read(studioDishesProvider.notifier).upsert(dish);
-                      if (sheet.mounted) Navigator.pop(sheet);
-                    } catch (error) {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))),
-                      );
-                    }
-                  },
-                  child: Text(tr(context, 'Save dish', 'Enregistrer', 'حفظ الطبق')),
-                ),
-              ),
-            ],
-          ),
-        ),
+    context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
+    builder: (sheet) => StatefulBuilder(builder: (context, setSheet) => Padding(
+      padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .88,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(existing == null
+              ? tr(context,'Create a menu item','Créer un plat','أضف طبقاً جديداً')
+              : tr(context,'Edit your dish','Modifier votre plat','تعديل الطبق'),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          Text(tr(context,'Give customers the details they need to order with confidence.',
+            'Donnez aux clients les détails nécessaires pour commander.',
+            'عطي للزبائن التفاصيل باش يطلبو بثقة.'),
+            style: TextStyle(color: context.mutedColor)),
+          const SizedBox(height: 14),
+          Expanded(child: ListView(children: [
+            Container(height: 108, decoration: BoxDecoration(color: context.softFill,
+              borderRadius: BorderRadius.circular(18), border: Border.all(color: context.borderColor)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.add_a_photo_outlined,size:29,color:context.mutedColor),
+                const SizedBox(height:5),
+                Text(tr(context,'Dish photo','Photo du plat','صورة الطبق'),style:const TextStyle(fontWeight:FontWeight.w800)),
+                Text(tr(context,'Photo upload unlocks after Firebase Storage is activated.',
+                  'L’ajout de photos sera disponible après activation de Storage.',
+                  'إضافة الصور ستكون متاحة بعد تفعيل Storage.'),
+                  textAlign:TextAlign.center,style:TextStyle(fontSize:11,color:context.mutedColor)),
+              ])),
+            const SizedBox(height:13),
+            TextField(controller:title,textCapitalization:TextCapitalization.sentences,
+              decoration:InputDecoration(labelText:tr(context,'Dish name','Nom du plat','اسم الطبق'),
+                hintText:'e.g. Chicken tajine with olives',prefixIcon:const Icon(Icons.restaurant_menu))),
+            const SizedBox(height:11),
+            DropdownButtonFormField<DishCategory>(value:category,
+              decoration:InputDecoration(labelText:tr(context,'Category','Catégorie','الصنف')),
+              items:DishCategory.values.map((v)=>DropdownMenuItem(value:v,child:Text(cat(context,v)))).toList(),
+              onChanged:(v){if(v!=null)setSheet(()=>category=v);}),
+            const SizedBox(height:11),
+            TextField(controller:description,minLines:2,maxLines:4,
+              decoration:InputDecoration(labelText:tr(context,'Description','Description','وصف الطبق'),
+                hintText:tr(context,'What makes this dish special?','Qu’est-ce qui rend ce plat spécial ?','شنو المميز فهاد الطبق؟'),
+                alignLabelWithHint:true)),
+            const SizedBox(height:17),
+            Text(tr(context,'Ingredients','Ingrédients','المكونات'),
+              style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            Text(tr(context,'Select every ingredient used in the recipe.','Sélectionnez les ingrédients utilisés.','اختار المكونات المستعملة فالوصفة.'),
+              style:TextStyle(fontSize:12,color:context.mutedColor)),
+            const SizedBox(height:8),
+            Wrap(spacing:7,runSpacing:2,children:ingredientOptions.map((ingredient)=>FilterChip(
+              label:Text(ingredient),selected:selectedIngredients.contains(ingredient),
+              onSelected:(v)=>setSheet((){if(v){selectedIngredients.add(ingredient);}else{selectedIngredients.remove(ingredient);}}),
+            )).toList()),
+            const SizedBox(height:17),
+            Text(tr(context,'Dietary information','Informations alimentaires','معلومات غذائية'),
+              style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            const SizedBox(height:7),
+            Wrap(spacing:7,children:DietaryTag.values.map((tag)=>FilterChip(
+              label:Text(switch(tag){
+                DietaryTag.vegetarian=>tr(context,'Vegetarian','Végétarien','نباتي'),
+                DietaryTag.vegan=>tr(context,'Vegan','Végétalien','نباتي صرف'),
+                DietaryTag.nuts=>tr(context,'Contains nuts','Contient des noix','يحتوي على المكسرات'),
+                DietaryTag.gluten=>'Gluten',
+                DietaryTag.dairy=>tr(context,'Dairy','Produits laitiers','الحليب ومشتقاته'),
+                DietaryTag.eggs=>tr(context,'Eggs','Œufs','البيض'),
+                DietaryTag.spicy=>tr(context,'Spicy','Épicé','حار'),
+              }),
+              selected:selectedTags.contains(tag),
+              onSelected:(v)=>setSheet((){if(v){selectedTags.add(tag);}else{selectedTags.remove(tag);}}),
+            )).toList()),
+            const SizedBox(height:17),
+            TextField(controller:price,keyboardType:TextInputType.number,
+              decoration:const InputDecoration(labelText:'Price per portion (MAD)',prefixIcon:Icon(Icons.payments_outlined))),
+            const SizedBox(height:11),
+            Row(children:[
+              Expanded(child:DropdownButtonFormField<int>(value:portions,
+                decoration:InputDecoration(labelText:tr(context,'Portions / order','Portions','الحصص')),
+                items:[1,2,3,4,5,6,8,10].map((v)=>DropdownMenuItem(value:v,child:Text('$v'))).toList(),
+                onChanged:(v){if(v!=null)setSheet(()=>portions=v);})),
+              const SizedBox(width:10),
+              Expanded(child:DropdownButtonFormField<int>(value:quantity,
+                decoration:InputDecoration(labelText:tr(context,'Stock today','Stock du jour','الكمية اليوم')),
+                items:[0,1,2,3,5,10,15,20,30,50].map((v)=>DropdownMenuItem(value:v,child:Text('$v'))).toList(),
+                onChanged:(v){if(v!=null)setSheet(()=>quantity=v);})),
+            ]),
+            const SizedBox(height:11),
+            DropdownButtonFormField<int>(value:prepMinutes,
+              decoration:InputDecoration(labelText:tr(context,'Preparation time','Temps de préparation','وقت التحضير')),
+              items:[15,20,30,45,60,90,120].map((v)=>DropdownMenuItem(value:v,child:Text('$v min'))).toList(),
+              onChanged:(v){if(v!=null)setSheet(()=>prepMinutes=v);}),
+            SwitchListTile(contentPadding:EdgeInsets.zero,value:availableToday,
+              title:Text(tr(context,'Available today','Disponible aujourd’hui','متوفر اليوم')),
+              subtitle:Text(tr(context,'Customers can order this dish today.','Les clients peuvent commander aujourd’hui.','يمكن للزبائن طلب هذا الطبق اليوم.')),
+              onChanged:(v)=>setSheet(()=>availableToday=v)),
+          ])),
+          const SizedBox(height:10),
+          SizedBox(width:double.infinity,child:FilledButton.icon(
+            onPressed:() async {
+              final amount=int.tryParse(price.text.trim());
+              if(title.text.trim().isEmpty||amount==null||amount<=0||selectedIngredients.isEmpty){
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(
+                  tr(context,'Add a name, valid price and at least one ingredient.',
+                    'Ajoutez un nom, un prix valide et au moins un ingrédient.',
+                    'دخل الاسم والثمن واختار مكون واحد على الأقل.'))));
+                return;
+              }
+              final dish=Dish(
+                id:existing?.id??ref.read(studioDishesProvider.notifier).newId(),cookId:user.uid,
+                title:LocalizedText.same(title.text.trim()),
+                description:LocalizedText.same(description.text.trim()),
+                ingredients:LocalizedText.same(selectedIngredients.join(', ')),
+                photos:existing?.photos??const <String>[],price:amount,portions:portions,
+                category:category,tags:selectedTags,availableToday:availableToday,
+                quantityLeft:quantity,prepMinutes:prepMinutes,
+                ratingAvg:existing?.ratingAvg??0,ratingCount:existing?.ratingCount??0,
+                isActive:existing?.isActive??false,isNew:existing==null,
+                moderationStatus:existing?.moderationStatus??'pending',
+                mode:existing?.mode??AvailabilityMode.daily,
+                days:existing?.days??const <int>{1,2,3,4,5,6,7},
+              );
+              try{
+                await ref.read(studioDishesProvider.notifier).upsert(dish);
+                if(sheet.mounted)Navigator.pop(sheet);
+              }catch(error){
+                if(!context.mounted)return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content:Text(error.toString().replaceFirst('Bad state: ',''))));
+              }
+            },
+            icon:const Icon(Icons.check_circle_outline),
+            label:Text(tr(context,'Submit dish for review','Envoyer pour validation','إرسال الطبق للمراجعة')),
+          )),
+        ]),
       ),
-    ),
+    )),
   );
 }
-
 
 
 void showAddressPicker(BuildContext context, WidgetRef ref) {
