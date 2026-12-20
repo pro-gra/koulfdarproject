@@ -193,7 +193,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ref.invalidate(favoriteDishesProvider);
     ref.invalidate(favoriteCooksProvider);
     setState(() => _busy = false);
-    if (widget.modal) { context.pop(true); } else { context.go(widget.nextRoute ?? '/b/home'); }
+    if (widget.modal) { context.pop(true); } else { context.go(widget.nextRoute ?? (ref.read(sessionProvider).role == AppRole.cook ? '/chef/studio' : '/b/home')); }
   }
 
   void _showAuthError(Object error) {
