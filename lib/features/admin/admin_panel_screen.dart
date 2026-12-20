@@ -236,6 +236,8 @@ class _Applications extends StatelessWidget {
         'neighborhood': {'en': data['neighborhood'] ?? '', 'fr': data['neighborhood'] ?? '', 'ar': data['neighborhood'] ?? ''},
         'bio': {'en': data['bio'] ?? '', 'fr': data['bio'] ?? '', 'ar': data['bio'] ?? ''},
         'cuisine': data['cuisine'] ?? '',
+        'latitude': data['latitude'],
+        'longitude': data['longitude'],
         'avatarUrl': '',
         'isApproved': true,
         'isPublished': true,
