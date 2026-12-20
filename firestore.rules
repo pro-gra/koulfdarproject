@@ -93,6 +93,9 @@ service cloud.firestore {
         && request.resource.data.participants.hasAll([
           request.resource.data.buyerId, request.resource.data.cookId
         ])
+        && request.resource.data.participants.hasOnly([
+          request.resource.data.buyerId, request.resource.data.cookId
+        ])
         && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.status in ['accepted', 'declined']
         && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.cookId == request.auth.uid;
       allow update: if isParticipant()
@@ -101,7 +104,7 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isOpen'])
           || (request.auth.uid == resource.data.cookId
             && request.resource.data.isOpen == false
-            && get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'completed'));
+            && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.status == 'completed'));
       allow delete: if isAdmin();
 
       match /messages/{messageId} {
