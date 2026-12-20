@@ -546,10 +546,12 @@ class StudioDishesPage extends ConsumerWidget {
               ),
               title: Text(dish.title.of(Localizations.localeOf(context))),
               subtitle: Text(dish.price.toString() + ' MAD'),
-              trailing: Switch(
-                value: dish.isActive,
-                onChanged: (value) => ref.read(studioDishesProvider.notifier).setActive(dish.id, value),
-              ),
+              trailing: dish.moderationStatus == 'pending' || dish.moderationStatus == 'draft'
+                  ? const Chip(label: Text('Awaiting review'))
+                  : Switch(
+                      value: dish.isActive,
+                      onChanged: (value) => ref.read(studioDishesProvider.notifier).setActive(dish.id, value),
+                    ),
               onTap: () => dishEditor(context, ref, existing: dish),
             ),
           );
