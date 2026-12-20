@@ -26,9 +26,10 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
       if(permission==LocationPermission.denied) permission=await Geolocator.requestPermission();
       if(permission==LocationPermission.denied||permission==LocationPermission.deniedForever) throw StateError('Location permission is required. You can also enter your address manually.');
       final pos=await Geolocator.getCurrentPosition(locationSettings:const LocationSettings(accuracy:LocationAccuracy.best));
-      final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude);
-      final p=marks.isNotEmpty?marks.first:null;
-      final city=[p?.locality,p?.subAdministrativeArea,p?.administrativeArea].whereType<String>().where((v)=>v.trim().isNotEmpty).firstOrNull??'';
+      Placemark? p;
+      try { final marks=await placemarkFromCoordinates(pos.latitude,pos.longitude); if(marks.isNotEmpty)p=marks.first; } catch (_) {}
+      final cityParts=[p?.locality,p?.subAdministrativeArea,p?.administrativeArea].whereType<String>().where((v)=>v.trim().isNotEmpty).toList();
+      final city=cityParts.isEmpty?'':cityParts.first;
       final address=[p?.street,p?.subLocality,p?.locality].whereType<String>().where((v)=>v.trim().isNotEmpty).toSet().join(', ');
       if(!mounted)return;
       setState((){
