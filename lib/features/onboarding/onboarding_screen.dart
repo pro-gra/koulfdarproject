@@ -47,9 +47,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     await ref.read(onboardingSeenProvider.notifier).set(true);
     if (!mounted) return;
     if (FirebaseAuth.instance.currentUser == null) {
-      context.go('/login?next=/cook/apply');
+      context.go('/chef/intro');
     } else {
-      context.go('/cook/apply');
+      context.go('/chef/intro');
     }
   }
 
