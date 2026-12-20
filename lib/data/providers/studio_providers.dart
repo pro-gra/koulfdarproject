@@ -41,14 +41,23 @@ class StudioDishesController extends Notifier<List<Dish>> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) throw StateError('Sign in is required to manage dishes.');
     if (dish.cookId != uid) throw StateError('You can only manage your own dishes.');
-    final ref = _dishes.doc(dish.id);
-    final exists = await ref.get();
+    final document = _dishes.doc(dish.id);
     final data = _toMap(dish);
-    final currentStatus = exists.data()?['status'] as String?;
-    data['status'] = exists.exists ? (currentStatus ?? 'pending') : 'pending';
-    data['isActive'] = exists.exists && currentStatus == 'available' && dish.isActive;
-    if (!exists.exists) data['createdAt'] = FieldValue.serverTimestamp();
-    await ref.set(data, SetOptions(merge: true));
+    // Do not read a newly generated document ID: Firestore rules correctly
+    // deny reads of documents that do not exist. The live provider already
+    // tells us whether this dish belongs to this chef.
+    final existingDish = byId(dish.id);
+    if (existingDish == null) {
+      data['status'] = 'pending';
+      data['isActive'] = false;
+      data['createdAt'] = FieldValue.serverTimestamp();
+      await document.set(data);
+      return;
+    }
+    data['status'] = existingDish.moderationStatus;
+    data['isActive'] = existingDish.moderationStatus == 'available' &&
+        dish.isActive;
+    await document.update(data);
   }
 
   Future<void> setActive(String id, bool active) async {
