@@ -71,23 +71,29 @@ class FirestoreCatalogRepository implements CatalogRepository {
     }
 
     final cookIds = cooks.map((c) => c.id).toSet();
-    final dishQuery = await _firestore
-        .collection('dishes')
-        .where('status', isEqualTo: 'available')
-        .get();
-    final dishes = dishQuery.docs
-        .map(_dishFromDoc)
-        .where((dish) => cookIds.contains(dish.cookId))
-        .toList();
+    // Query dishes per published cook. Firestore security rules evaluate
+    // every possible result of a collection query; a global status-only query
+    // can be rejected when it could include a dish belonging to an unpublished
+    // cook, even though we filter those dishes locally afterwards.
+    final dishes = <Dish>[];
+    for (final cookId in cookIds) {
+      final dishQuery = await _firestore
+          .collection('dishes')
+          .where('cookId', isEqualTo: cookId)
+          .where('status', isEqualTo: 'available')
+          .get();
+      dishes.addAll(dishQuery.docs.map(_dishFromDoc));
+    }
 
-    final reviewQuery = await _firestore
-        .collection('reviews')
-        .where('isPublic', isEqualTo: true)
-        .get();
-    final reviews = reviewQuery.docs
-        .map(_reviewFromDoc)
-        .where((review) => cookIds.contains(review.cookId))
-        .toList();
+    final reviews = <Review>[];
+    for (final cookId in cookIds) {
+      final reviewQuery = await _firestore
+          .collection('reviews')
+          .where('cookId', isEqualTo: cookId)
+          .where('isPublic', isEqualTo: true)
+          .get();
+      reviews.addAll(reviewQuery.docs.map(_reviewFromDoc));
+    }
 
     return Catalog(cooks: cooks, dishes: dishes, reviews: reviews);
   }
