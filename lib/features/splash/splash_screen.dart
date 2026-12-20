@@ -58,7 +58,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         // is temporarily unavailable; the profile screen can retry later.
       }
       if (!mounted) return;
-      context.go('/welcome');
+      context.go(ref.read(sessionProvider).role.name == 'cook' ? '/chef/studio' : '/welcome');
       return;
     }
     if (!mounted) return;
