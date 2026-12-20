@@ -100,6 +100,7 @@ class Order {
     this.note = '',
     this.deliveryFee = 0,
     this.rating,
+    this.paymentMethod = 'cashOnDelivery',
   });
 
   final String id;
@@ -120,6 +121,9 @@ class Order {
 
   /// 1..5 once the buyer has rated the order.
   final int? rating;
+
+  /// Koulfdar currently supports cash on delivery only.
+  final String paymentMethod;
 
   int get subtotal =>
       items.fold<int>(0, (int sum, OrderItem i) => sum + i.lineTotal);
@@ -155,6 +159,7 @@ class Order {
       note: note,
       deliveryFee: deliveryFee,
       rating: rating ?? this.rating,
+      paymentMethod: paymentMethod,
     );
   }
 }
