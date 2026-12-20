@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -40,6 +41,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _createAccount() async {
     await ref.read(onboardingSeenProvider.notifier).set(true);
     if (mounted) context.go('/login');
+  }
+
+  Future<void> _applyAsCook() async {
+    await ref.read(onboardingSeenProvider.notifier).set(true);
+    if (!mounted) return;
+    if (FirebaseAuth.instance.currentUser == null) {
+      context.go('/login?next=/cook/apply');
+    } else {
+      context.go('/cook/apply');
+    }
   }
 
   void _next() {
@@ -138,6 +149,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     onPressed: _createAccount,
                     child: Text(accountLabel),
                   ),
+                  if (last)
+                    TextButton.icon(
+                      onPressed: _applyAsCook,
+                      icon: const Icon(Icons.soup_kitchen_outlined),
+                      label: Text(language == 'ar'
+                          ? 'بغيت نولي طباخ'
+                          : language == 'fr'
+                              ? 'Je veux devenir cuisinier'
+                              : 'I want to become a cook'),
+                    ),
                 ],
               ),
             ),
