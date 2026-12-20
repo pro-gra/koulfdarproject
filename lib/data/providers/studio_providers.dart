@@ -44,12 +44,20 @@ class StudioDishesController extends Notifier<List<Dish>> {
     final ref = _dishes.doc(dish.id);
     final exists = await ref.get();
     final data = _toMap(dish);
+    final currentStatus = exists.data()?['status'] as String?;
+    data['status'] = exists.exists ? (currentStatus ?? 'pending') : 'pending';
+    data['isActive'] = exists.exists && currentStatus == 'available' && dish.isActive;
     if (!exists.exists) data['createdAt'] = FieldValue.serverTimestamp();
     await ref.set(data, SetOptions(merge: true));
   }
 
   Future<void> setActive(String id, bool active) async {
-    await _dishes.doc(id).update({
+    final ref = _dishes.doc(id);
+    final current = await ref.get();
+    if (current.data()?['status'] != 'available' && current.data()?['status'] != 'paused') {
+      throw StateError('This dish is waiting for administrator approval.');
+    }
+    await ref.update({
       'isActive': active,
       'status': active ? 'available' : 'paused',
       'updatedAt': FieldValue.serverTimestamp(),
@@ -79,7 +87,6 @@ class StudioDishesController extends Notifier<List<Dish>> {
     'isNew': dish.isNew,
     'mode': dish.mode.name,
     'days': dish.days.toList(),
-    'status': dish.isActive ? 'available' : 'paused',
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
