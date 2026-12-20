@@ -136,6 +136,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.buyerId == request.auth.uid
         && request.resource.data.status == 'requested'
+        && request.resource.data.paymentMethod == 'cashOnDelivery'
+        && (request.resource.data.fulfillment != 'delivery'
+          || (request.resource.data.addressNote is string
+            && request.resource.data.addressNote.size() > 5))
         && get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.isPublished == true;
       allow read: if isAdmin() || (signedIn()
         && (resource.data.buyerId == request.auth.uid || resource.data.cookId == request.auth.uid));
