@@ -75,17 +75,61 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
     final session=ref.watch(sessionProvider);
     if(!session.signedIn)return Scaffold(appBar:AppBar(title:Text(_tr(context,'Chef application','Candidature cuisinière','طلب الانضمام'))),body:Center(child:FilledButton(onPressed:()=>context.go('/login?next=/cook/apply'),child:Text(_tr(context,'Sign in first','Connectez-vous','سجل الدخول أولا')))));
     return Scaffold(
-      appBar:AppBar(title:Text(_tr(context,'Set up your kitchen','Présentez votre cuisine','إعداد مطبخك'))),
-      body:SafeArea(child:Form(key:_form,child:ListView(padding:const EdgeInsets.fromLTRB(20,12,20,32),children:[
-        Text(_tr(context,'Let’s build your kitchen profile','Créons votre profil cuisine','لنُنشئ ملف مطبخك'),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),
-        const SizedBox(height:8),
-        Text(_tr(context,'These details help nearby customers discover your food and help us review your kitchen. Your exact address is used for location and is not displayed publicly.','Ces informations aident les clients proches à découvrir vos plats. Votre adresse exacte reste privée.','تساعد هذه المعلومات الزبائن القريبين على اكتشاف أطباقك. عنوانك الدقيق يبقى خاصا.')),
-        const SizedBox(height:22),
+      appBar:AppBar(
+        title:Text(_tr(context,'Become a home chef','Devenir cuisinier','كن طباخاً منزلياً')),
+        actions:[Padding(padding:const EdgeInsetsDirectional.only(end:16),child:Center(child:Text('KOULFDAR',style:TextStyle(fontSize:11,fontWeight:FontWeight.w900,letterSpacing:1.2,color:Theme.of(context).colorScheme.primary))))],
+      ),
+      body:SafeArea(child:Form(key:_form,child:ListView(padding:const EdgeInsets.fromLTRB(18,10,18,32),children:[
+        Container(
+          padding:const EdgeInsets.all(20),
+          decoration:BoxDecoration(
+            gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,
+              colors:[Color(0xFFE76532),Color(0xFF9C4A2D)]),
+            borderRadius:BorderRadius.circular(24),
+          ),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[
+              Container(width:54,height:54,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.18),shape:BoxShape.circle),
+                child:const Icon(Icons.restaurant_rounded,color:Colors.white,size:28)),
+              const Spacer(),
+              const Chip(label:Text('CHEF APPLICATION'),backgroundColor:Color(0x33FFFFFF),labelStyle:TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w900)),
+            ]),
+            const SizedBox(height:18),
+            Text(_tr(context,'Your kitchen deserves to be discovered.','Faites découvrir votre cuisine.','خلي الناس تكتاشف الماكلة ديالك.'),
+              style:Theme.of(context).textTheme.headlineSmall?.copyWith(color:Colors.white,fontWeight:FontWeight.w900,height:1.12)),
+            const SizedBox(height:8),
+            Text(_tr(context,'Create your cook profile, set your kitchen location and tell us what you love to prepare.',
+              'Créez votre profil, indiquez votre adresse et présentez votre cuisine.',
+              'وجد الملف ديالك، حدد موقع المطبخ وورّينا شنو كتحب تطيب.'),
+              style:const TextStyle(color:Colors.white70,height:1.4)),
+            const SizedBox(height:16),
+            const Row(children:[
+              Icon(Icons.check_circle_outline,color:Colors.white,size:16),SizedBox(width:6),
+              Text('Local discovery',style:TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w700)),
+              SizedBox(width:14),Icon(Icons.check_circle_outline,color:Colors.white,size:16),SizedBox(width:6),
+              Text('Your own menu',style:TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w700)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height:20),
+        Row(children:[
+          const CircleAvatar(radius:15,child:Text('1')),
+          const SizedBox(width:9),
+          Expanded(child:Text(_tr(context,'About you','À propos de vous','معلومات عليك'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900))),
+        ]),
+        const SizedBox(height:5),
+        Text(_tr(context,'Introduce yourself and the food you make.','Présentez-vous et décrivez votre cuisine.','عرف براسك وبالماكلة اللي كتوجد.'),
+          style:TextStyle(color:Theme.of(context).hintColor)),
+        const SizedBox(height:16),
         TextFormField(controller:_name,textCapitalization:TextCapitalization.words,decoration:InputDecoration(labelText:_tr(context,'Your full name','Votre nom complet','اسمك الكامل'),prefixIcon:const Icon(Icons.person_outline)),validator:(v)=>v==null||v.trim().length<2?_tr(context,'Enter your name.','Saisissez votre nom.','أدخل اسمك.'):null),
         const SizedBox(height:14),
         TextFormField(controller:_cuisine,decoration:InputDecoration(labelText:_tr(context,'What do you cook?','Que cuisinez-vous ?','ماذا تطبخ؟'),prefixIcon:const Icon(Icons.restaurant_menu)),validator:(v)=>v==null||v.trim().isEmpty?_tr(context,'Tell us your specialties.','Indiquez vos spécialités.','أخبرنا عن تخصصاتك.'):null),
         const SizedBox(height:20),
-        Text(_tr(context,'Kitchen location','Adresse de la cuisine','موقع المطبخ'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+        Row(children:[
+          const CircleAvatar(radius:15,child:Text('2')),
+          const SizedBox(width:9),
+          Expanded(child:Text(_tr(context,'Your kitchen location','Adresse de la cuisine','موقع المطبخ'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900))),
+        ]),
         const SizedBox(height:8),
         FilledButton.tonalIcon(onPressed:_locating?null:_positionMe,icon:_locating?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.my_location),label:Text(_tr(context,'Position me','Me localiser','حدد موقعي'))),
         if(_latitude!=null&&_longitude!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text('GPS: '+_latitude!.toStringAsFixed(6)+', '+_longitude!.toStringAsFixed(6),style:Theme.of(context).textTheme.bodySmall)),
@@ -122,6 +166,12 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
         const SizedBox(height:12),
         TextFormField(controller:_address,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tr(context,'Exact kitchen address','Adresse exacte de la cuisine','العنوان الدقيق للمطبخ'),hintText:_tr(context,'Street, building, floor, apartment…','Rue, immeuble, étage, appartement…','الشارع، المبنى، الطابق، الشقة…'),prefixIcon:const Icon(Icons.home_outlined)),validator:(v)=>v==null||v.trim().length<5?_tr(context,'Enter the exact kitchen address.','Saisissez l’adresse exacte.','أدخل العنوان الدقيق.'):null),
         const SizedBox(height:20),
+        Row(children:[
+          const CircleAvatar(radius:15,child:Text('3')),
+          const SizedBox(width:9),
+          Expanded(child:Text(_tr(context,'Your cooking story','Votre histoire culinaire','قصة الطبخ ديالك'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900))),
+        ]),
+        const SizedBox(height:12),
         TextFormField(controller:_bio,minLines:3,maxLines:5,decoration:InputDecoration(labelText:_tr(context,'Tell customers about your cooking','Présentez votre cuisine','حدث الزبائن عن طبخك'),hintText:_tr(context,'Your recipes, experience and what makes your food special…','Vos recettes et votre expérience…','وصفاتك وخبرتك وما يميز طعامك…')),validator:(v)=>v==null||v.trim().length<20?_tr(context,'Write at least 20 characters.','Écrivez au moins 20 caractères.','اكتب 20 حرفا على الأقل.'):null),
         const SizedBox(height:24),
         FilledButton(onPressed:_busy?null:_submit,child:_busy?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2)):Text(_tr(context,'Submit kitchen for review','Envoyer la cuisine pour validation','إرسال المطبخ للمراجعة'))),
