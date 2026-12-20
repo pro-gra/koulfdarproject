@@ -201,6 +201,8 @@ class _Applications extends StatelessWidget {
               Text('UID: ${doc.id}', style: Theme.of(context).textTheme.bodySmall),
               Text('Phone: ${doc.data()['phoneNumber'] ?? 'Not provided'}'),
               Text('Area: ${doc.data()['neighborhood'] ?? 'Not provided'}'),
+              Text('Private kitchen address: ${doc.data()['exactAddress'] ?? 'Not provided'}'),
+              Text('GPS: ${doc.data()['latitude'] ?? '—'}, ${doc.data()['longitude'] ?? '—'}'),
               Text('Cuisine: ${doc.data()['cuisine'] ?? 'Not provided'}'),
               if ((doc.data()['bio'] ?? '').toString().isNotEmpty) Padding(
                 padding: const EdgeInsets.only(top: 6),
