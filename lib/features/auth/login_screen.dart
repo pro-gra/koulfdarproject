@@ -42,16 +42,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   _LoginStep _step = _LoginStep.phone;
   bool _invalid = false;
   bool _busy = false;
-  String _code = '';
+  String _code = '';\n  String _countryCode = '+212';
   String? _verificationId;
   ConfirmationResult? _webConfirmation;
   int _seconds = 0;
   Timer? _timer;
 
   bool get _validPhone {
-    final String d = _phone.text;
-    return d.length == 9 && '567'.contains(d[0]);
+    final String digits = _phone.text;
+    if (_countryCode == '+212') {
+      return digits.length == 9 && '567'.contains(digits[0]);
+    }
+    if (_countryCode == '+86') {
+      return digits.length == 11 && digits.startsWith('1') &&
+          '3456789'.contains(digits[1]);
+    }
+    return false;
   }
+
+  int get _phoneLength => _countryCode == '+86' ? 11 : 9;
+  String get _phoneHint => _countryCode == '+86' ? '138 0013 8000' : '6 12 34 56 78';
 
   @override
   void dispose() {
@@ -86,7 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _busy = true;
     });
     try {
-      final String phoneNumber = '+212' + _phone.text;
+      final String phoneNumber = '$_countryCode${_phone.text}';
       if (kIsWeb) {
         _webConfirmation = await FirebaseAuth.instance.signInWithPhoneNumber(phoneNumber);
         if (!mounted) return;
@@ -301,6 +311,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         PhoneField(
           controller: _phone,
           autofocus: true,
+          countryCode: _countryCode,
+          maxLength: _phoneLength,
+          hint: _phoneHint,
+          onCountryChanged: (String code) {
+            setState(() {
+              _countryCode = code;
+              _phone.clear();
+              _invalid = false;
+            });
+          },
           errorText: _invalid ? l10n.authPhoneInvalid : null,
           onChanged: (String _) {
             if (_invalid) {
@@ -354,7 +374,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Text(l10n.authOtpTitle, style: context.text.headlineMedium),
         const SizedBox(height: 8),
         Text(
-          l10n.authOtpBody('+212 ${_phone.text}'),
+          l10n.authOtpBody('$_countryCode ${_phone.text}'),
           style: context.text.bodyMedium?.copyWith(color: context.mutedColor),
         ),
         const SizedBox(height: 28),
