@@ -362,16 +362,16 @@ class ProfilePage extends ConsumerWidget {
           if (!session.signedIn)
             SettingTile(
               icon: Icons.soup_kitchen_outlined,
-              title: tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'),
-              subtitle: tr(context, 'Create an account to apply and share your food', 'Connectez-vous pour proposer vos plats', 'دخل لحسابك باش تقدم وتشارك الماكلة ديالك'),
-              onTap: () => context.go('/login?next=/cook/apply'),
+              title: tr(context, 'Cook with Koulfdar', 'Cuisiner avec Koulfdar', 'الطبخ مع كولفدار'),
+              subtitle: tr(context, 'Discover how to share your homemade food', 'Découvrez comment partager votre cuisine maison', 'اكتشف كيفاش تشارك ماكلة الدار ديالك'),
+              onTap: () => context.push('/chef/intro'),
             )
           else if (session.cookStatus == CookStatus.none)
             SettingTile(
               icon: Icons.soup_kitchen_outlined,
-              title: tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'),
-              subtitle: tr(context, 'Apply to sell your homemade food', 'Proposez votre cuisine maison', 'قدم باش تبيع ماكلة الدار'),
-              onTap: () => context.go('/cook/apply'),
+              title: tr(context, 'Cook with Koulfdar', 'Cuisiner avec Koulfdar', 'الطبخ مع كولفدار'),
+              subtitle: tr(context, 'Discover your cook space and get started', 'Découvrez votre espace cuisinier', 'اكتشف فضاء الطباخ وبدا'),
+              onTap: () => context.push('/chef/intro'),
             )
           else if (session.cookStatus == CookStatus.pending)
             SettingTile(
