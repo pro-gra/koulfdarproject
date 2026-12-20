@@ -96,7 +96,7 @@ class FirestoreOrderRepository {
       // A private buyer/chef conversation is created only after acceptance.
       // The order ID is also the chat ID, so both sides always open the same thread.
       final chatRef = _db.collection('chats').doc(id);
-      if (status == OrderStatus.accepted) {
+      if (status == OrderStatus.accepted || status == OrderStatus.declined) {
         transaction.set(chatRef, {
           'orderId': id,
           'buyerId': order.buyerId,
