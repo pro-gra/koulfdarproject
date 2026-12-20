@@ -10,14 +10,17 @@ import '../home/home_screen.dart' show StudioOrdersPage, StudioDishesPage, Earni
 
 /// A chef-only workspace. Buyer marketplace pages are not mounted here.
 class ChefStudioScreen extends ConsumerStatefulWidget {
-  const ChefStudioScreen({super.key});
+  const ChefStudioScreen({super.key, this.initialTab = 0});
+  final int initialTab;
   @override
   ConsumerState<ChefStudioScreen> createState() => _ChefStudioScreenState();
 }
 class _ChefStudioScreenState extends ConsumerState<ChefStudioScreen> {
-  int _tab = 0;
+  late int _tab;
+  @override void initState(){super.initState();_tab=widget.initialTab.clamp(0,4);}
   @override
   Widget build(BuildContext context) {
+    if(ref.watch(sessionProvider).role!=AppRole.cook){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)context.go('/b/home');});}
     final labels = [tr(context,'Dashboard','Tableau de bord','لوحة التحكم'),tr(context,'Orders','Commandes','الطلبات'),tr(context,'Dishes','Plats','الأطباق'),tr(context,'Earnings','Revenus','المداخيل'),tr(context,'Kitchen','Cuisine','المطبخ')];
     final pages = <Widget>[const _ChefDashboard(),const StudioOrdersPage(),const StudioDishesPage(),const EarningsPage(),const _ChefSettings()];
     final icons = [Icons.dashboard,Icons.receipt_long,Icons.restaurant_menu,Icons.payments,Icons.storefront];
