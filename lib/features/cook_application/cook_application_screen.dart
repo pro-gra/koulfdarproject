@@ -12,11 +12,18 @@ class CookApplicationScreen extends ConsumerStatefulWidget {
   @override ConsumerState<CookApplicationScreen> createState()=>_CookApplicationScreenState();
 }
 class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
+  static const _moroccanCities = <String>[
+    'Casablanca','Rabat','Salé','Temara','Mohammedia','Marrakech','Fes','Tangier',
+    'Agadir','Meknes','Oujda','Kenitra','Tetouan','Safi','El Jadida','Beni Mellal',
+    'Nador','Settat','Khouribga','Larache','Khemisset','Taza','Essaouira','Ouarzazate',
+    'Laayoune','Dakhla','Ifrane','Chefchaouen','Berkane','Tiznit',
+  ];
   final _form=GlobalKey<FormState>();
+  final _cityFocus=FocusNode();
   final _name=TextEditingController(),_city=TextEditingController(),_address=TextEditingController(),_bio=TextEditingController(),_cuisine=TextEditingController();
   bool _busy=false,_locating=false;
   double? _latitude,_longitude;
-  @override void dispose(){_name.dispose();_city.dispose();_address.dispose();_bio.dispose();_cuisine.dispose();super.dispose();}
+  @override void dispose(){_name.dispose();_city.dispose();_cityFocus.dispose();_address.dispose();_bio.dispose();_cuisine.dispose();super.dispose();}
 
   Future<void> _positionMe() async {
     setState(()=>_locating=true);
@@ -34,7 +41,13 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
       if(!mounted)return;
       setState((){
         _latitude=pos.latitude;_longitude=pos.longitude;
-        if(city.isNotEmpty)_city.text=city;
+        if(city.isNotEmpty){
+          var matchedCity=city;
+          for(final option in _moroccanCities){
+            if(option.toLowerCase()==city.toLowerCase()){matchedCity=option;break;}
+          }
+          _city.text=matchedCity;
+        }
         if(address.isNotEmpty)_address.text=address;
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr(context,'Your GPS position was found. Check the address before submitting.','Votre position GPS a été trouvée. Vérifiez l’adresse avant l’envoi.','تم تحديد موقع GPS. تحقق من العنوان قبل الإرسال.'))));
@@ -77,7 +90,35 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
         FilledButton.tonalIcon(onPressed:_locating?null:_positionMe,icon:_locating?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.my_location),label:Text(_tr(context,'Position me','Me localiser','حدد موقعي'))),
         if(_latitude!=null&&_longitude!=null)Padding(padding:const EdgeInsets.only(top:8),child:Text('GPS: '+_latitude!.toStringAsFixed(6)+', '+_longitude!.toStringAsFixed(6),style:Theme.of(context).textTheme.bodySmall)),
         const SizedBox(height:12),
-        TextFormField(controller:_city,textCapitalization:TextCapitalization.words,decoration:InputDecoration(labelText:_tr(context,'City','Ville','المدينة'),prefixIcon:const Icon(Icons.location_city)),validator:(v)=>v==null||v.trim().length<2?_tr(context,'Enter your city.','Saisissez votre ville.','أدخل مدينتك.'):null),
+        RawAutocomplete<String>(
+          textEditingController:_city,
+          focusNode:_cityFocus,
+          optionsBuilder:(value){
+            final query=value.text.trim().toLowerCase();
+            return _moroccanCities.where((city)=>query.isEmpty||city.toLowerCase().contains(query));
+          },
+          onSelected:(value)=>setState(()=>_city.text=value),
+          fieldViewBuilder:(context,controller,focusNode,onSubmitted)=>TextFormField(
+            controller:controller,focusNode:focusNode,textCapitalization:TextCapitalization.words,
+            decoration:InputDecoration(
+              labelText:_tr(context,'City','Ville','المدينة'),
+              hintText:_tr(context,'Start typing, e.g. Casablanca','Commencez à écrire, ex. Casablanca','اكتب اسم المدينة، مثلا الدار البيضاء'),
+              prefixIcon:const Icon(Icons.location_city),suffixIcon:const Icon(Icons.expand_more)),
+            validator:(v)=>v==null||v.trim().length<2
+              ?_tr(context,'Choose or enter your city.','Choisissez ou saisissez votre ville.','اختار المدينة أو كتبها.')
+              :null,
+            onFieldSubmitted:(value)=>onSubmitted(),
+          ),
+          optionsViewBuilder:(context,onSelected,options)=>Align(
+            alignment:Alignment.topLeft,
+            child:Material(elevation:6,borderRadius:BorderRadius.circular(14),
+              child:ConstrainedBox(constraints:const BoxConstraints(maxHeight:220,maxWidth:420),
+                child:ListView(padding:EdgeInsets.zero,shrinkWrap:true,
+                  children:options.map((city)=>ListTile(
+                    leading:const Icon(Icons.location_city_outlined),title:Text(city),
+                    onTap:()=>onSelected(city))).toList()))),
+          ),
+        ),
         const SizedBox(height:12),
         TextFormField(controller:_address,minLines:2,maxLines:3,decoration:InputDecoration(labelText:_tr(context,'Exact kitchen address','Adresse exacte de la cuisine','العنوان الدقيق للمطبخ'),hintText:_tr(context,'Street, building, floor, apartment…','Rue, immeuble, étage, appartement…','الشارع، المبنى، الطابق، الشقة…'),prefixIcon:const Icon(Icons.home_outlined)),validator:(v)=>v==null||v.trim().length<5?_tr(context,'Enter the exact kitchen address.','Saisissez l’adresse exacte.','أدخل العنوان الدقيق.'):null),
         const SizedBox(height:20),
