@@ -9,6 +9,7 @@ import '../features/cook_application/cook_application_screen.dart';
 import '../features/cook_application/chef_intro_screen.dart';
 import '../features/onboarding/role_welcome_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/chef_studio/chef_studio_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/splash/splash_screen.dart';
 
@@ -67,6 +68,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(
         path: '/cook/apply',
         pageBuilder: (context, state) => _page(state, const CookApplicationScreen()),
+      ),
+      GoRoute(
+        path: '/chef/studio',
+        pageBuilder: (context, state) => _page(state, ChefStudioScreen(key: state.pageKey)),
       ),
       GoRoute(
         path: '/admin',
