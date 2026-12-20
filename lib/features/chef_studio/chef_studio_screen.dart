@@ -84,6 +84,8 @@ class _ChefSettings extends ConsumerWidget {
     Text(tr(context,'Your kitchen workspace','Votre espace cuisine','مساحة مطبخك'),style:Theme.of(context).textTheme.headlineSmall),
     Text(tr(context,'Manage your menu, availability, incoming orders and sales from this dedicated chef space.','Gérez votre menu, vos disponibilités, commandes et ventes depuis cet espace dédié.','سير القائمة والتوفر والطلبات والمبيعات من فضاء الطباخ الخاص بك.')),
     const SizedBox(height:20),
+    ListTile(leading:const Icon(Icons.location_on_outlined),title:const Text('Kitchen address'),subtitle:const Text('View or update your private GPS location and address'),trailing:const Icon(Icons.chevron_right),onTap:()=>context.push('/chef/location')),
+    const SizedBox(height:20),
     OutlinedButton.icon(onPressed:() async {await ref.read(sessionProvider.notifier).signOut();ref.invalidate(ordersProvider);if(context.mounted)context.go('/welcome');},icon:const Icon(Icons.logout),label:Text(tr(context,'Sign out','Déconnexion','تسجيل الخروج'))),
   ]);
 }
