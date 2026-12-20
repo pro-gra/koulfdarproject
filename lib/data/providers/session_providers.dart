@@ -13,7 +13,7 @@ class SessionController extends Notifier<Session> {
   Session build() {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const Session();
-    return Session(signedIn: true, phone: user.phoneNumber ?? '', name: user.displayName ?? '');
+    return Session(signedIn: true, phone: user.phoneNumber ?? user.email ?? '', name: user.displayName ?? '');
   }
 
   void restoreProfile({
@@ -35,7 +35,7 @@ class SessionController extends Notifier<Session> {
         : AppRole.buyer;
     state = Session(
       signedIn: true,
-      phone: user.phoneNumber ?? '',
+      phone: user.phoneNumber ?? user.email ?? '',
       name: (profile?['displayName'] as String?) ?? user.displayName ?? '',
       cookStatus: cookStatus,
       role: role,
