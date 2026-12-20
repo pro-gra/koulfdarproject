@@ -319,7 +319,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         OutlinedButton.icon(
           onPressed: _busy ? null : _signInWithGoogle,
           icon: const Icon(Icons.g_mobiledata_rounded, size: 26),
-          label: const Text('Continue with Google'),
+          label: Text(Localizations.localeOf(context).languageCode == 'fr'
+              ? 'Continuer avec Google'
+              : Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'المتابعة باستخدام Google'
+                  : 'Continue with Google'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         ),
         const SizedBox(height: 8),
