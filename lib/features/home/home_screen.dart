@@ -330,6 +330,19 @@ class ProfilePage extends ConsumerWidget {
               label: Text(tr(context, 'Create your account', 'Créer votre compte', 'صايب حسابك')),
             ),
           ],
+          if (session.signedIn)
+            FutureBuilder<IdTokenResult>(
+              future: FirebaseAuth.instance.currentUser?.getIdTokenResult(),
+              builder: (context, snapshot) {
+                if (snapshot.data?.claims?['admin'] != true) return const SizedBox.shrink();
+                return SettingTile(
+                  icon: Icons.admin_panel_settings_outlined,
+                  title: 'Admin panel',
+                  subtitle: 'Manage the Koulfdar marketplace',
+                  onTap: () => context.push('/admin'),
+                );
+              },
+            ),
           const SizedBox(height: 14),
           GroupLabel(tr(context, 'PREFERENCES', 'PRÉFÉRENCES', 'التفضيلات')),
           SettingTile(
