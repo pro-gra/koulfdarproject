@@ -95,8 +95,8 @@ class OrdersController extends Notifier<List<Order>> {
   Future<void> decline(String id) =>
       _repository.setStatus(id, OrderStatus.declined);
 
-  Future<void> rate(String id, int stars) =>
-      _repository.rate(id, stars);
+  Future<void> rate(String id, int stars, {String comment = ''}) =>
+      _repository.rate(id, stars, comment: comment);
 }
 
 const LocalizedText kMeCookName = LocalizedText('Me', 'Moi', 'أنا');
