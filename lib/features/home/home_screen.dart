@@ -787,6 +787,8 @@ class OrderDetailPage extends ConsumerWidget{
    const SizedBox(height:6),Text(order.status.name.toUpperCase(),style:TextStyle(color:context.tileBlue,fontWeight:FontWeight.w900,letterSpacing:1)),
    const SizedBox(height:20),Text(tr(context,'Your items','Vos articles','الأطباق ديالك'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
    const SizedBox(height:10),...order.items.map((item)=>ListTile(contentPadding:EdgeInsets.zero,title:Text(item.title.of(Localizations.localeOf(context))),subtitle:Text('Qty: '+item.qty.toString()),trailing:Text(item.lineTotal.toString()+' MAD',style:const TextStyle(fontWeight:FontWeight.w800)))),
+   const Divider(height:28),InfoLine(icon:Icons.payments_outlined,label:tr(context,'Payment method','Mode de paiement','طريقة الدفع'),value:tr(context,'Cash on delivery','Paiement à la livraison','الدفع عند الاستلام')),
+   if(order.fulfillment==Fulfillment.delivery&&order.addressNote.isNotEmpty)InfoLine(icon:Icons.location_on_outlined,label:tr(context,'Delivery address','Adresse de livraison','عنوان التوصيل'),value:order.addressNote),
    const Divider(height:28),InfoLine(icon:Icons.payments_outlined,label:tr(context,'Total','Total','المجموع'),value:order.total.toString()+' MAD'),
    InfoLine(icon:Icons.delivery_dining_outlined,label:tr(context,'Fulfilment','Mode de retrait','طريقة الاستلام'),value:order.fulfillment==Fulfillment.delivery?tr(context,'Delivery','Livraison','توصيل'):tr(context,'Pickup','À emporter','استلام')),
    const SizedBox(height:22),Text(tr(context,'Order progress','Suivi de commande','تتبع الطلب'),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
