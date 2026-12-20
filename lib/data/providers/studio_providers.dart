@@ -109,6 +109,7 @@ class StudioDishesController extends Notifier<List<Dish>> {
       ratingAvg: (data['ratingAvg'] as num?)?.toDouble() ?? 0,
       ratingCount: (data['ratingCount'] as num?)?.round() ?? 0,
       isActive: data['isActive'] == true && data['status'] == 'available',
+      moderationStatus: data['status'] as String? ?? 'pending',
       isNew: data['isNew'] == true,
       mode: _enumValue(AvailabilityMode.values, data['mode'], AvailabilityMode.daily),
       days: (data['days'] as List? ?? []).whereType<num>().map((v) => v.toInt()).toSet(),
