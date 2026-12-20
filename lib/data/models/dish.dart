@@ -28,6 +28,7 @@ class Dish {
     this.ratingAvg = 0,
     this.ratingCount = 0,
     this.isActive = true,
+    this.moderationStatus = 'available',
     this.isNew = false,
     this.mode = AvailabilityMode.daily,
     this.days = const <int>{1, 2, 3, 4, 5, 6, 7},
@@ -53,6 +54,7 @@ class Dish {
   final double ratingAvg;
   final int ratingCount;
   final bool isActive;
+  final String moderationStatus;
   final bool isNew;
   final AvailabilityMode mode;
 
@@ -80,6 +82,7 @@ class Dish {
     double? ratingAvg,
     int? ratingCount,
     bool? isActive,
+    String? moderationStatus,
     bool? isNew,
     AvailabilityMode? mode,
     Set<int>? days,
@@ -101,6 +104,7 @@ class Dish {
       ratingAvg: ratingAvg ?? this.ratingAvg,
       ratingCount: ratingCount ?? this.ratingCount,
       isActive: isActive ?? this.isActive,
+      moderationStatus: moderationStatus ?? this.moderationStatus,
       isNew: isNew ?? this.isNew,
       mode: mode ?? this.mode,
       days: days ?? this.days,
