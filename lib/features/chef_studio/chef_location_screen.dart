@@ -54,7 +54,13 @@ class _ChefLocationScreenState extends State<ChefLocationScreen>{
     if(_city.text.trim().isEmpty||_address.text.trim().isEmpty||_lat==null||_lng==null)return;
     setState(()=>_busy=true);
     try{
-      await _ref!.update({'neighborhood':_city.text.trim(),'exactAddress':_address.text.trim(),'latitude':_lat,'longitude':_lng,'updatedAt':FieldValue.serverTimestamp()});
+      final now=FieldValue.serverTimestamp();
+      await _ref!.update({'neighborhood':_city.text.trim(),'exactAddress':_address.text.trim(),'latitude':_lat,'longitude':_lng,'updatedAt':now});
+      final uid=FirebaseAuth.instance.currentUser!.uid;
+      await FirebaseFirestore.instance.collection('cooks').doc(uid).update({
+        'neighborhood':{'en':_city.text.trim(),'fr':_city.text.trim(),'ar':_city.text.trim()},
+        'latitude':_lat,'longitude':_lng,'updatedAt':now,
+      });
       if(mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Kitchen location updated.')));Navigator.pop(context);}
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
     finally{if(mounted)setState(()=>_busy=false);}
