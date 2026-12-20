@@ -1,20 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-    function owns(userId) {
-      return signedIn() && request.auth.uid == userId;
-    }
+    function signedIn() { return request.auth != null; }
+    function owns(userId) { return signedIn() && request.auth.uid == userId; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
 
     match /users/{userId} {
-      allow read: if owns(userId);
-      allow create: if owns(userId)
+      allow read: if isAdmin() || owns(userId);
+      allow create: if isAdmin() || (owns(userId)
         && request.resource.data.uid == userId
         && request.resource.data.role == 'buyer'
-        && request.resource.data.cookStatus == 'none';
-      allow update: if owns(userId)
+        && request.resource.data.cookStatus == 'none');
+      allow update: if isAdmin() || (owns(userId)
         && request.resource.data.role == resource.data.role
         && request.resource.data.cookStatus == resource.data.cookStatus
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['activeRole'])
@@ -22,53 +19,58 @@ service cloud.firestore {
           || (request.resource.data.activeRole == 'cook'
             && get(/databases/$(database)/documents/cookApplications/$(userId)).data.status == 'approved'))
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'photoUrl', 'phoneNumber', 'defaultAddress', 'radiusKm', 'locale', 'activeRole', 'updatedAt']);
-      allow delete: if false;
+          .hasOnly(['displayName', 'photoUrl', 'phoneNumber', 'defaultAddress', 'radiusKm', 'locale', 'activeRole', 'updatedAt']));
+      allow delete: if isAdmin();
+
+      match /favorites/{dishId} { allow read, write: if isAdmin() || owns(userId); }
+      match /addresses/{addressId} { allow read, write: if isAdmin() || owns(userId); }
+      match /favoriteCooks/{cookId} { allow read, write: if isAdmin() || owns(userId); }
     }
 
     match /cookApplications/{userId} {
-      allow read: if owns(userId);
-      allow create: if owns(userId)
+      allow read: if isAdmin() || owns(userId);
+      allow create: if isAdmin() || (owns(userId)
         && request.resource.data.userId == userId
-        && request.resource.data.status == 'pending';
-      allow update: if owns(userId)
+        && request.resource.data.status == 'pending');
+      allow update: if isAdmin() || (owns(userId)
         && resource.data.status == 'rejected'
         && request.resource.data.status == 'pending'
         && request.resource.data.userId == userId
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['phoneNumber', 'name', 'neighborhood', 'bio', 'cuisine', 'status', 'updatedAt']);
-      allow delete: if false;
+          .hasOnly(['phoneNumber', 'name', 'neighborhood', 'bio', 'cuisine', 'status', 'updatedAt']));
+      allow delete: if isAdmin();
     }
 
     match /cooks/{cookId} {
-      allow read: if resource.data.isPublished == true
+      allow read: if isAdmin() || resource.data.isPublished == true
         || (signedIn() && request.auth.uid == cookId);
-      allow update: if signedIn()
-        && request.auth.uid == cookId
-        && resource.data.isApproved == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPaused', 'updatedAt']);
-      allow create, delete: if false;
+      allow create, update, delete: if isAdmin()
+        || (signedIn() && request.auth.uid == cookId
+          && resource.data.isApproved == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isPaused', 'updatedAt']));
     }
 
     match /dishes/{dishId} {
-      allow read: if (resource.data.status == 'available'
+      allow read: if isAdmin()
+        || (resource.data.status == 'available'
           && get(/databases/$(database)/documents/cooks/$(resource.data.cookId)).data.isPublished == true)
         || (signedIn() && resource.data.cookId == request.auth.uid);
-      allow create: if signedIn()
+      allow create: if isAdmin() || (signedIn()
         && request.resource.data.cookId == request.auth.uid
-        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true;
-      allow update: if signedIn()
+        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true
+        && request.resource.data.status in ['pending', 'draft']);
+      allow update: if isAdmin() || (signedIn()
         && resource.data.cookId == request.auth.uid
         && request.resource.data.cookId == request.auth.uid
-        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true;
-      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true);
+      allow delete: if isAdmin() || (signedIn()
         && resource.data.cookId == request.auth.uid
-        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true;
+        && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true);
     }
 
     match /reviews/{reviewId} {
-      allow read: if resource.data.isPublic == true;
-      allow write: if false;
+      allow read: if isAdmin() || resource.data.isPublic == true;
+      allow write: if isAdmin();
     }
 
     match /orders/{orderId} {
@@ -76,10 +78,9 @@ service cloud.firestore {
         && request.resource.data.buyerId == request.auth.uid
         && request.resource.data.status == 'requested'
         && get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.isPublished == true;
-      allow read: if signedIn()
-        && (resource.data.buyerId == request.auth.uid
-          || resource.data.cookId == request.auth.uid);
-      allow update: if signedIn() && (
+      allow read: if isAdmin() || (signedIn()
+        && (resource.data.buyerId == request.auth.uid || resource.data.cookId == request.auth.uid));
+      allow update: if isAdmin() || (signedIn() && (
         (resource.data.cookId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'history', 'updatedAt'])
           && ((resource.data.status == 'requested' && request.resource.data.status in ['accepted', 'declined'])
@@ -96,20 +97,8 @@ service cloud.firestore {
           && request.resource.data.rating >= 1
           && request.resource.data.rating <= 5
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'updatedAt']))
-      );
-      allow delete: if false;
-    }
-
-    match /users/{userId}/favorites/{dishId} {
-      allow read, write: if owns(userId);
-    }
-
-    match /users/{userId}/addresses/{addressId} {
-      allow read, write: if owns(userId);
-    }
-
-    match /users/{userId}/favoriteCooks/{cookId} {
-      allow read, write: if owns(userId);
+      ));
+      allow delete: if isAdmin();
     }
   }
 }
