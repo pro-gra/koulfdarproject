@@ -17,6 +17,7 @@ import '../../core/widgets/overlays.dart';
 import '../../core/widgets/shapes/arch.dart';
 import '../../core/widgets/shapes/zellige.dart';
 import '../../data/providers/session_providers.dart';
+import '../../data/models/session.dart';
 import '../../data/providers/orders_providers.dart';
 import '../../data/providers/favorites_providers.dart';
 import '../../data/repositories/firebase_user_repository.dart';
