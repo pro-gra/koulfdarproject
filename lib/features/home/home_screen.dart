@@ -22,6 +22,7 @@ import '../../data/providers/search_providers.dart';
 import '../../data/providers/session_providers.dart';
 import '../../data/providers/studio_providers.dart';
 import '../../data/providers/delivery_address_provider.dart';
+import '../chat/order_chat_screen.dart';
 
 String tr(BuildContext c,String en,String fr,String ar){switch(Localizations.localeOf(c).languageCode){case 'fr':return fr;case 'ar':return ar;default:return en;}}
 String cat(BuildContext c,DishCategory v){switch(v){case DishCategory.couscous:return tr(c,'Couscous','Couscous','كسكس');case DishCategory.tajine:return tr(c,'Tajine','Tajine','طاجين');case DishCategory.soups:return tr(c,'Soups','Soupes','شوربات');case DishCategory.pastries:return tr(c,'Pastries','Pâtisseries','معجنات');case DishCategory.sweets:return tr(c,'Sweets','Douceurs','حلويات');case DishCategory.drinks:return tr(c,'Drinks','Boissons','مشروبات');case DishCategory.ready:return tr(c,'Ready to eat','Prêt à manger','جاهز للأكل');}}
@@ -650,7 +651,13 @@ class OrderTile extends ConsumerWidget{
    const SizedBox(height:8),Row(children:[Text(order.total.toString()+' MAD',style:TextStyle(color:context.inkPrimary,fontWeight:FontWeight.w900)),const Spacer(),Text(order.fulfillment==Fulfillment.delivery?'Delivery':'Pickup',style:TextStyle(color:context.mutedColor,fontSize:12)),const SizedBox(width:5),Icon(Icons.chevron_right,color:context.mutedColor,size:18)]),
    if(cookMode&&order.status.isActive)...[const SizedBox(height:10),Row(children:[if(order.status==OrderStatus.requested)Expanded(child:OutlinedButton(onPressed:()=>ref.read(ordersProvider.notifier).decline(order.id),child:Text(tr(context,'Decline','Refuser','رفض')))),if(order.status==OrderStatus.requested)const SizedBox(width:8),Expanded(child:ElevatedButton(onPressed:()=>ref.read(ordersProvider.notifier).advance(order.id),child:Text(nextStatus(context,order.status))))]) ]
    else if(!cookMode&&order.status==OrderStatus.requested)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>ref.read(ordersProvider.notifier).cancelByBuyer(order.id),child:Text(tr(context,'Cancel request','Annuler','إلغاء الطلب'))))
-   else if(!cookMode&&order.status==OrderStatus.completed&&order.rating==null)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>rateDialog(context,ref,order.id),child:Text(tr(context,'Rate this cook','Évaluer','قيم الطباخة'))))
+   else if(!cookMode&&order.status==OrderStatus.completed&&order.rating==null)Align(alignment:AlignmentDirectional.centerEnd,child:TextButton(onPressed:()=>rateDialog(context,ref,order.id),child:Text(tr(context,'Rate this cook','Évaluer','قيم الطباخة')))),
+   if([OrderStatus.accepted,OrderStatus.preparing,OrderStatus.ready,OrderStatus.completed].contains(order.status))
+     Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(
+       onPressed:()=>context.push('/chat/${order.id}'),
+       icon:const Icon(Icons.chat_bubble_outline_rounded,size:18),
+       label:Text(tr(context,'Open chat','Ouvrir le chat','فتح المحادثة')),
+     ))
   ])));
  }
 }
