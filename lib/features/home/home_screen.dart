@@ -37,7 +37,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>{
  void openDish(Dish d)=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>DishPage(dish:d)));
  void openCook(Cook c)=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>CookPage(cook:c)));
  @override Widget build(BuildContext context){
-  final cook=ref.watch(sessionProvider).role==AppRole.cook;final cart=ref.watch(cartProvider);
+  final cook=ref.watch(sessionProvider).role==AppRole.cook;if(cook)return const Scaffold(body:Center(child:CircularProgressIndicator()));final cart=ref.watch(cartProvider);
   final labels=cook?[tr(context,'Today','Aujourd’hui','اليوم'),tr(context,'Orders','Commandes','الطلبات'),tr(context,'Dishes','Plats','الأطباق'),tr(context,'Earnings','Revenus','الأرباح'),tr(context,'Profile','Profil','الملف')]:[tr(context,'Home','Accueil','الرئيسية'),tr(context,'Explore','Explorer','اكتشف'),tr(context,'Basket','Panier','السلة'),tr(context,'Orders','Commandes','الطلبات'),tr(context,'Profile','Profil','الملف')];
   final icons=cook?[Icons.dashboard_rounded,Icons.receipt_long_rounded,Icons.restaurant_menu_rounded,Icons.payments_rounded,Icons.person_rounded]:[Icons.home_rounded,Icons.explore_rounded,Icons.shopping_basket_rounded,Icons.receipt_long_rounded,Icons.person_rounded];
   final pages=cook?<Widget>[_StudioHome(onBrowse:(){ref.read(sessionProvider.notifier).switchRole(AppRole.buyer);go(0);}),const StudioOrdersPage(),const StudioDishesPage(),const EarningsPage(),ProfilePage(onNavigate:go)]:<Widget>[BuyerHome(onExplore:()=>go(1),onDish:openDish,onCook:openCook),ExplorePage(onDish:openDish),const BasketPage(),const BuyerOrdersPage(),ProfilePage(onNavigate:go)];
