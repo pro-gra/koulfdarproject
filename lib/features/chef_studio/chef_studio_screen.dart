@@ -17,7 +17,7 @@ class ChefStudioScreen extends ConsumerStatefulWidget {
 }
 class _ChefStudioScreenState extends ConsumerState<ChefStudioScreen> {
   late int _tab;
-  @override void initState(){super.initState();_tab=widget.initialTab.clamp(0,4);}
+  @override void initState(){super.initState();_tab=widget.initialTab.clamp(0,4).toInt();}
   @override
   Widget build(BuildContext context) {
     if(ref.watch(sessionProvider).role!=AppRole.cook){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)context.go('/b/home');});}
