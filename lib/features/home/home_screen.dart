@@ -31,6 +31,7 @@ IconData catIcon(DishCategory v){switch(v){case DishCategory.couscous:return Ico
 class HomeScreen extends ConsumerStatefulWidget{const HomeScreen({super.key});@override ConsumerState<HomeScreen> createState()=>_HomeScreenState();}
 class _HomeScreenState extends ConsumerState<HomeScreen>{
  int tab=0;
+ @override void didChangeDependencies(){super.didChangeDependencies();if(ref.read(sessionProvider).role==AppRole.cook){WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)context.go('/chef/studio');});}}
  @override void initState(){super.initState();Future.microtask(()=>ref.read(deliveryAddressProvider.notifier).loadSaved());}
  void go(int i)=>setState(()=>tab=i);
  void openDish(Dish d)=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>DishPage(dish:d)));
@@ -398,7 +399,7 @@ class ProfilePage extends ConsumerWidget {
               subtitle: tr(context, 'Manage your menu and incoming orders', 'Gérez votre menu et vos commandes', 'سير القائمة والطلبات ديالك'),
               onTap: () async {
                 await ref.read(sessionProvider.notifier).switchRole(AppRole.cook);
-                onNavigate(0);
+                if (context.mounted) context.go('/chef/studio');
               },
             ),
           SettingTile(
