@@ -71,7 +71,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       ),
       GoRoute(
         path: '/chef/studio',
-        pageBuilder: (context, state) => _page(state, ChefStudioScreen(key: state.pageKey)),
+        pageBuilder: (context, state) => _page(state, ChefStudioScreen(key: state.pageKey, initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '0') ?? 0)),
       ),
       GoRoute(
         path: '/admin',
