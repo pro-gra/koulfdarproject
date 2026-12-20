@@ -48,7 +48,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_tr(context, 'Your application was submitted for review.', 'Votre candidature a été envoyée pour examen.', 'تصيفط طلب الانضمام ديالك للمراجعة.'))),
+        SnackBar(content: Text(_tr(context, 'Thanks! Your kitchen introduction is with our team for review.', 'Merci ! Notre équipe va examiner la présentation de votre cuisine.', 'شكراً! التعريف بالمطبخ ديالك وصل للفريق باش يراجعو.'))),
       );
       context.go('/b/home');
     } catch (error) {
@@ -66,7 +66,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
     final session = ref.watch(sessionProvider);
     if (!session.signedIn) {
       return Scaffold(
-        appBar: AppBar(title: Text(_tr(context, 'Become a cook', 'Devenir cuisinier', 'ولي طباخ'))),
+        appBar: AppBar(title: Text(_tr(context, 'Tell us about your kitchen', 'Présentez votre cuisine', 'عرفنا بالمطبخ ديالك'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -90,7 +90,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(_tr(context, 'Become a Koulfdar cook', 'Devenir cuisinier Koulfdar', 'ولي طباخ فـ Koulfdar'))),
+      appBar: AppBar(title: Text(_tr(context, 'A little about your kitchen', 'Un peu sur votre cuisine', 'شوية على المطبخ ديالك'))),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -141,7 +141,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen> {
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_tr(context, 'Submit cook application', 'Envoyer la candidature', 'صيفط طلب الانضمام')),
+                    : Text(_tr(context, 'Send my introduction', 'Envoyer ma présentation', 'صيفط التعريف ديالي')),
               ),
               const SizedBox(height: 10),
               Text(_tr(context, 'You can keep browsing as a buyer while your application is reviewed.', 'Vous pouvez continuer à utiliser Koulfdar comme acheteur pendant l’examen.', 'تقدر تبقى تتصفح Koulfdar كمشتري حتى يتراجع الطلب ديالك.'),
