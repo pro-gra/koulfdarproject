@@ -25,7 +25,7 @@ class _MarketplaceToolsScreenState extends State<MarketplaceToolsScreen> {
   Future<void> _createPromotion() async {
     final code=_promoCode.text.trim().toUpperCase();final percent=double.tryParse(_promoPercent.text.trim());
     if(code.isEmpty||percent==null||percent<=0||percent>100){_message('Enter a promotion code and a discount from 1 to 100%.');return;}
-    try{await FirebaseFirestore.instance.collection('promotions').add({'code':code,'discountPercent':percent,'isActive':true,'createdAt':FieldValue.serverTimestamp(),'createdBy':FirebaseAuth.instance.currentUser?.uid});_promoCode.clear();_promoPercent.clear();_message('Promotion created.');}
+    try{await FirebaseFirestore.instance.collection('promotions').doc(code).set({'code':code,'discountPercent':percent,'isActive':true,'createdAt':FieldValue.serverTimestamp(),'createdBy':FirebaseAuth.instance.currentUser?.uid});_promoCode.clear();_promoPercent.clear();_message('Promotion created.');}
     catch(e){_message('Could not create promotion: $e');}
   }
   void _message(String value){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value)));}
