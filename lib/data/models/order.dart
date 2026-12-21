@@ -62,6 +62,7 @@ class OrderItem {
     required this.price,
     required this.qty,
     required this.photo,
+    this.portionKey = 'regular',
   });
 
   final String dishId;
@@ -69,6 +70,7 @@ class OrderItem {
   final int price;
   final int qty;
   final String photo;
+  final String portionKey;
 
   int get lineTotal => price * qty;
 }
