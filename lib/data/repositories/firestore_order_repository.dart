@@ -168,7 +168,7 @@ class FirestoreOrderRepository {
       }
       if(capacityRef!=null&&capacitySnapshot?.exists==true){
         final count=(capacitySnapshot?.data()?['count'] as num?)?.toInt()??0;
-        transaction.update(capacityRef,{'count':(count-1).clamp(0,1<<31),'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
+        transaction.update(capacityRef,{'count':(count-1).clamp(0,1<<31).toInt(),'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
       }
       if(status == OrderStatus.completed) {
         transaction.set(chatRef, {
