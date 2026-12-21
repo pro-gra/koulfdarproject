@@ -58,7 +58,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'isPaused', 'updatedAt', 'latitude', 'longitude', 'neighborhood',
             'kitchenName', 'chefName', 'name', 'bio', 'cuisine',
-            'offersDelivery', 'deliveryFee'
+            'offersDelivery', 'deliveryFee', 'maxDailyOrders'
           ]));
       allow delete: if isAdmin();
     }
