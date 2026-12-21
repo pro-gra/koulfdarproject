@@ -135,7 +135,7 @@ class Order {
       items.fold<int>(0, (int sum, OrderItem i) => sum + i.lineTotal);
 
   int get total =>
-      (subtotal + (fulfillment == Fulfillment.delivery ? deliveryFee : 0) - discountAmount).clamp(0, 1<<31);
+      (subtotal + (fulfillment == Fulfillment.delivery ? deliveryFee : 0) - discountAmount).clamp(0, 1<<31).toInt();
 
 
   int get itemCount =>
