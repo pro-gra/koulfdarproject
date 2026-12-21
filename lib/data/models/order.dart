@@ -103,6 +103,8 @@ class Order {
     this.deliveryFee = 0,
     this.rating,
     this.paymentMethod = 'cashOnDelivery',
+    this.promoCode = '',
+    this.discountAmount = 0,
   });
 
   final String id;
@@ -126,12 +128,15 @@ class Order {
 
   /// Koulfdar currently supports cash on delivery only.
   final String paymentMethod;
+  final String promoCode;
+  final int discountAmount;
 
   int get subtotal =>
       items.fold<int>(0, (int sum, OrderItem i) => sum + i.lineTotal);
 
   int get total =>
-      subtotal + (fulfillment == Fulfillment.delivery ? deliveryFee : 0);
+      (subtotal + (fulfillment == Fulfillment.delivery ? deliveryFee : 0) - discountAmount).clamp(0, 1<<31);
+
 
   int get itemCount =>
       items.fold<int>(0, (int sum, OrderItem i) => sum + i.qty);
@@ -162,6 +167,8 @@ class Order {
       deliveryFee: deliveryFee,
       rating: rating ?? this.rating,
       paymentMethod: paymentMethod,
+      promoCode: promoCode,
+      discountAmount: discountAmount,
     );
   }
 }
