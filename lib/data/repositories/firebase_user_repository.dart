@@ -98,8 +98,14 @@ class FirebaseUserRepository {
     };
     if (existing.exists) {
       final status = existing.data()?['status'];
+      if (status == 'approved') {
+        throw StateError('Your kitchen is already approved. Open Chef Studio instead of applying again.');
+      }
+      if (status == 'pending') {
+        throw StateError('Your kitchen application is already under review. Please wait for the administrator decision.');
+      }
       if (status != 'rejected') {
-        throw StateError('A cook application is already on file.');
+        throw StateError('An existing kitchen application was found. Please contact support.');
       }
       await ref.update(applicationData);
     } else {
