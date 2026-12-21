@@ -71,6 +71,9 @@ class FirestoreOrderRepository {
       final cookSnapshot=await transaction.get(cookRef);
       if(!cookSnapshot.exists||cookSnapshot.data()?['isPublished']!=true)throw StateError('This kitchen is not accepting orders.');
       final cookData=cookSnapshot.data()!;
+      final configSnapshot=await transaction.get(_db.collection('marketplace_config').doc('main'));
+      final commissionPercent=(configSnapshot.data()?['commissionPercent'] as num?)?.toDouble()??0;
+      final commissionAmount=(order.subtotal*commissionPercent/100).round();
       final limit=(cookData['maxDailyOrders'] as num?)?.toInt()??20;
       final sameDay=cookData['dailyOrderDate']==day;
       final current=sameDay?(cookData['dailyOrderCount'] as num?)?.toInt()??0:0;
@@ -89,7 +92,7 @@ class FirestoreOrderRepository {
         if(stock<requested)throw StateError('Not enough stock remains for one of the dishes.');
         reservations[dishRefs[i].id]=requested;
       }
-      transaction.set(orderRef,{..._toMap(order),'orderDay':day,'inventoryReservations':reservations});
+      transaction.set(orderRef,{..._toMap(order),'orderDay':day,'inventoryReservations':reservations,'commissionPercent':commissionPercent,'commissionAmount':commissionAmount});
       transaction.update(cookRef,{'dailyOrderDate':day,'dailyOrderCount':current+1,'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
       for(var i=0;i<dishRefs.length;i++){
         final dishRef=dishRefs[i];final data=dishSnapshots[i].data()!;
@@ -209,6 +212,8 @@ class FirestoreOrderRepository {
     'paymentMethod': order.paymentMethod,
     'promoCode': order.promoCode,
     'discountAmount': order.discountAmount,
+    'commissionPercent': order.commissionPercent,
+    'commissionAmount': order.commissionAmount,
     'rating': order.rating,
     'updatedAt': FieldValue.serverTimestamp(),
   };
@@ -261,6 +266,8 @@ class FirestoreOrderRepository {
       paymentMethod: data['paymentMethod'] as String? ?? 'cashOnDelivery',
       promoCode: data['promoCode'] as String? ?? '',
       discountAmount: (data['discountAmount'] as num?)?.round() ?? 0,
+      commissionPercent: (data['commissionPercent'] as num?)?.toDouble() ?? 0,
+      commissionAmount: (data['commissionAmount'] as num?)?.round() ?? 0,
     );
   }
 }
