@@ -95,7 +95,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantityLeft', 'isActive', 'updatedAt', 'inventoryOrderId'])
           && request.resource.data.quantityLeft is int
           && request.resource.data.quantityLeft >= 0
-          request.resource.data.inventoryOrderId is string
+          && request.resource.data.inventoryOrderId is string
           && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.cookId == resource.data.cookId
           && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.inventoryReservations[dishId] is int
           && ((request.resource.data.quantityLeft < resource.data.quantityLeft
