@@ -193,7 +193,14 @@ service cloud.firestore {
         && request.resource.data.buyerId == request.auth.uid
         && request.resource.data.status == 'requested'
         && request.resource.data.orderDay is string
+        && request.resource.data.inventoryReservations is map
         && request.resource.data.paymentMethod == 'cashOnDelivery'
+        && getAfter(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.lastOrderId == orderId
+        && getAfter(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderDate == request.resource.data.orderDay
+        && getAfter(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderCount ==
+          (get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderDate == request.resource.data.orderDay
+            ? (get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderCount is int
+                ? get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderCount : 0) + 1 : 1)
         && (request.resource.data.fulfillment != 'delivery'
           || (request.resource.data.addressNote is string
             && request.resource.data.addressNote.size() > 5))
