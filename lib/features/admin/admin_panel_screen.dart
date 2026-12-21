@@ -246,6 +246,8 @@ class _Applications extends StatelessWidget {
         'isApproved': true,
         'isPublished': true,
         'isPaused': false,
+        'isFeatured': false,
+        'maxDailyOrders': 20,
         'offersDelivery': false,
         'deliveryFee': 0,
         'createdAt': now,
