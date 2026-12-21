@@ -75,8 +75,27 @@ class FirestoreOrderRepository {
       final sameDay=cookData['dailyOrderDate']==day;
       final current=sameDay?(cookData['dailyOrderCount'] as num?)?.toInt()??0:0;
       if(current>=limit)throw StateError('This kitchen has reached its daily order capacity. Please choose another date or chef.');
-      transaction.set(orderRef,{..._toMap(order),'orderDay':day});
+      final quantities=<String,int>{};
+      for(final line in cart.lines){quantities.update(line.dish.id,(v)=>v+line.qty,ifAbsent:()=>line.qty);}
+      final dishRefs=quantities.keys.map((dishId)=>_db.collection('dishes').doc(dishId)).toList();
+      final dishSnapshots=<DocumentSnapshot<Map<String,dynamic>>>[];
+      for(final dishRef in dishRefs){dishSnapshots.add(await transaction.get(dishRef));}
+      final reservations=<String,int>{};
+      for(var i=0;i<dishRefs.length;i++){
+        final data=dishSnapshots[i].data();
+        if(data==null||data['cookId']!=cook.id||data['status']!='available'||data['isActive']==false)throw StateError('One of the dishes is no longer available.');
+        final stock=(data['quantityLeft'] as num?)?.toInt()??0;
+        final requested=quantities[dishRefs[i].id]??0;
+        if(stock<requested)throw StateError('Not enough stock remains for one of the dishes.');
+        reservations[dishRefs[i].id]=requested;
+      }
+      transaction.set(orderRef,{..._toMap(order),'orderDay':day,'inventoryReservations':reservations});
       transaction.update(cookRef,{'dailyOrderDate':day,'dailyOrderCount':current+1,'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
+      for(var i=0;i<dishRefs.length;i++){
+        final dishRef=dishRefs[i];final data=dishSnapshots[i].data()!;
+        final remaining=((data['quantityLeft'] as num?)?.toInt()??0)-(quantities[dishRef.id]??0);
+        transaction.update(dishRef,{'quantityLeft':remaining,'isActive':remaining>0,'inventoryOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
+      }
     });
     return order;
   }
