@@ -105,6 +105,8 @@ class Order {
     this.paymentMethod = 'cashOnDelivery',
     this.promoCode = '',
     this.discountAmount = 0,
+    this.commissionPercent = 0,
+    this.commissionAmount = 0,
   });
 
   final String id;
@@ -130,6 +132,8 @@ class Order {
   final String paymentMethod;
   final String promoCode;
   final int discountAmount;
+  final double commissionPercent;
+  final int commissionAmount;
 
   int get subtotal =>
       items.fold<int>(0, (int sum, OrderItem i) => sum + i.lineTotal);
@@ -137,6 +141,8 @@ class Order {
   int get total =>
       (subtotal + (fulfillment == Fulfillment.delivery ? deliveryFee : 0) - discountAmount).clamp(0, 1<<31).toInt();
 
+
+  int get chefNet => total - commissionAmount;
 
   int get itemCount =>
       items.fold<int>(0, (int sum, OrderItem i) => sum + i.qty);
@@ -169,6 +175,8 @@ class Order {
       paymentMethod: paymentMethod,
       promoCode: promoCode,
       discountAmount: discountAmount,
+      commissionPercent: commissionPercent,
+      commissionAmount: commissionAmount,
     );
   }
 }
