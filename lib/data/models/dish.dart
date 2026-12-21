@@ -32,6 +32,12 @@ class Dish {
     this.isNew = false,
     this.mode = AvailabilityMode.daily,
     this.days = const <int>{1, 2, 3, 4, 5, 6, 7},
+    this.portionPrices = const <String, int>{},
+    this.extras = const <Map<String, dynamic>>[],
+    this.combos = const <Map<String, dynamic>>[],
+    this.isRamadanSpecial = false,
+    this.isBreakfast = false,
+    this.familyFriendly = false,
   });
 
   final String id;
@@ -61,6 +67,15 @@ class Dish {
   /// Weekdays the dish is offered, using [DateTime.monday]..[DateTime.sunday].
   final Set<int> days;
 
+  /// Optional size-based prices; legacy dishes continue using [price].
+  final Map<String, int> portionPrices;
+  /// Optional add-ons and meal bundles: {name, price}.
+  final List<Map<String, dynamic>> extras;
+  final List<Map<String, dynamic>> combos;
+  final bool isRamadanSpecial;
+  final bool isBreakfast;
+  final bool familyFriendly;
+
   String get cover => photos.isEmpty ? '' : photos.first;
 
   bool get soldOut => quantityLeft <= 0;
@@ -86,6 +101,12 @@ class Dish {
     bool? isNew,
     AvailabilityMode? mode,
     Set<int>? days,
+    Map<String, int>? portionPrices,
+    List<Map<String, dynamic>>? extras,
+    List<Map<String, dynamic>>? combos,
+    bool? isRamadanSpecial,
+    bool? isBreakfast,
+    bool? familyFriendly,
   }) {
     return Dish(
       id: id ?? this.id,
@@ -108,6 +129,12 @@ class Dish {
       isNew: isNew ?? this.isNew,
       mode: mode ?? this.mode,
       days: days ?? this.days,
+      portionPrices: portionPrices ?? this.portionPrices,
+      extras: extras ?? this.extras,
+      combos: combos ?? this.combos,
+      isRamadanSpecial: isRamadanSpecial ?? this.isRamadanSpecial,
+      isBreakfast: isBreakfast ?? this.isBreakfast,
+      familyFriendly: familyFriendly ?? this.familyFriendly,
     );
   }
 }
