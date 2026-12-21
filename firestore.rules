@@ -127,6 +127,27 @@ service cloud.firestore {
       }
     }
 
+
+    match /marketplace_config/{configId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /promotions/{promotionId} {
+      allow read: if signedIn() && resource.data.isActive == true;
+      allow write: if isAdmin();
+    }
+    match /complaints/{complaintId} {
+      allow create: if signedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 2000
+        && request.resource.data.status == 'open';
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.buyerId == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
     match /reviews/{reviewId} {
       allow read: if isAdmin() || resource.data.isPublic == true;
       allow create: if signedIn()
