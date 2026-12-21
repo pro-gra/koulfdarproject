@@ -47,7 +47,7 @@ class _ChefDashboard extends ConsumerWidget {
     final waiting=orders.where((o)=>o.status==OrderStatus.requested).length;
     final active=orders.where((o)=>[OrderStatus.accepted,OrderStatus.preparing,OrderStatus.ready].contains(o.status)).length;
     final done=orders.where((o)=>o.status==OrderStatus.completed).toList();
-    final sales=done.fold<int>(0,(s,o)=>s+o.total);
+    final sales=done.fold<int>(0,(s,o)=>s+o.chefNet);
     final available=dishes.where((d)=>d.isActive&&d.moderationStatus=='available').length;
     return ListView(padding:const EdgeInsets.all(18),children:[
       Text(tr(context,'Your kitchen at a glance','Votre cuisine en un coup d’œil','نظرة عامة على مطبخك'),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),
@@ -62,7 +62,7 @@ class _ChefDashboard extends ConsumerWidget {
         _Stat(label:tr(context,'Confirmed / active','Confirmées / actives','مؤكدة / نشطة'),value:active.toString(),icon:Icons.task_alt),
         _Stat(label:tr(context,'Completed','Terminées','مكتملة'),value:done.length.toString(),icon:Icons.done_all),
         _Stat(label:tr(context,'Menu items available','Plats disponibles','وجبات متوفرة'),value:available.toString(),icon:Icons.restaurant_menu),
-        _Stat(label:tr(context,'Completed sales','Ventes terminées','المبيعات المكتملة'),value:sales.toString()+' MAD',icon:Icons.payments),
+        _Stat(label:tr(context,'Chef net after commission','Net après commission','الصافي بعد العمولة'),value:sales.toString()+' MAD',icon:Icons.payments),
       ]),
       const SizedBox(height:18),
       _DailyCapacityCard(orders:orders),
