@@ -64,7 +64,7 @@ service cloud.firestore {
     }
 
     match /cooks/{cookId}/dailyCapacity/{day} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == cookId);
+      allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.day == day
         && request.resource.data.count == 1
