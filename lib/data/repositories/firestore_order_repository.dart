@@ -66,7 +66,8 @@ class FirestoreOrderRepository {
     );
     final cookRef=_db.collection('cooks').doc(cook.id);
     final orderRef=_orders.doc(id);
-    final day='${now.year.toString().padLeft(4,'0')}-${now.month.toString().padLeft(2,'0')}-${now.day.toString().padLeft(2,'0')}';
+    final requestedDay=order.requestedTime;
+    final day='${requestedDay.year.toString().padLeft(4,'0')}-${requestedDay.month.toString().padLeft(2,'0')}-${requestedDay.day.toString().padLeft(2,'0')}';
     await _db.runTransaction((transaction) async {
       final cookSnapshot=await transaction.get(cookRef);
       if(!cookSnapshot.exists||cookSnapshot.data()?['isPublished']!=true)throw StateError('This kitchen is not accepting orders.');
@@ -75,8 +76,9 @@ class FirestoreOrderRepository {
       final commissionPercent=(configSnapshot.data()?['commissionPercent'] as num?)?.toDouble()??0;
       final commissionAmount=(order.subtotal*commissionPercent/100).round();
       final limit=(cookData['maxDailyOrders'] as num?)?.toInt()??20;
-      final sameDay=cookData['dailyOrderDate']==day;
-      final current=sameDay?(cookData['dailyOrderCount'] as num?)?.toInt()??0:0;
+      final storedCounts=cookData['dailyOrderCounts'];
+      final counts=storedCounts is Map?Map<String,int>.from(storedCounts.map((k,v)=>MapEntry(k.toString(),v is num?v.toInt():0))):<String,int>{};
+      final current=counts[day]??0;
       if(current>=limit)throw StateError('This kitchen has reached its daily order capacity. Please choose another date or chef.');
       final quantities=<String,int>{};
       for(final line in cart.lines){quantities.update(line.dish.id,(v)=>v+line.qty,ifAbsent:()=>line.qty);}
@@ -93,7 +95,7 @@ class FirestoreOrderRepository {
         reservations[dishRefs[i].id]=requested;
       }
       transaction.set(orderRef,{..._toMap(order),'orderDay':day,'inventoryReservations':reservations,'commissionPercent':commissionPercent,'commissionAmount':commissionAmount});
-      transaction.update(cookRef,{'dailyOrderDate':day,'dailyOrderCount':current+1,'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
+      transaction.update(cookRef,{'dailyOrderCounts':{...counts,day:current+1},'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
       for(var i=0;i<dishRefs.length;i++){
         final dishRef=dishRefs[i];final data=dishSnapshots[i].data()!;
         final remaining=((data['quantityLeft'] as num?)?.toInt()??0)-(quantities[dishRef.id]??0);
