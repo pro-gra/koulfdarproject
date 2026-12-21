@@ -95,6 +95,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
       reviews.addAll(reviewQuery.docs.map(_reviewFromDoc));
     }
 
+    cooks.sort((a,b)=>b.isFeatured.toString().compareTo(a.isFeatured.toString()));
     return Catalog(cooks: cooks, dishes: dishes, reviews: reviews);
   }
 
@@ -121,6 +122,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
       latitude: _double(data['latitude'], geo?.latitude),
       longitude: _double(data['longitude'], geo?.longitude),
       isPaused: data['isPaused'] == true,
+      isFeatured: data['isFeatured'] == true,
     );
   }
 
