@@ -46,9 +46,10 @@ class FirestoreOrderRepository {
           OrderItem(
             dishId: line.dish.id,
             title: line.dish.title,
-            price: line.dish.price,
+            price: line.price,
             qty: line.qty,
             photo: line.dish.cover,
+            portionKey: line.portionKey,
           ),
       ],
       fulfillment: cart.fulfillment,
@@ -157,6 +158,7 @@ class FirestoreOrderRepository {
       'title': _localizedMap(item.title),
       'price': item.price,
       'qty': item.qty,
+      'portionKey': item.portionKey,
       'photo': item.photo,
     }).toList(),
     'fulfillment': order.fulfillment.name,
@@ -192,6 +194,7 @@ class FirestoreOrderRepository {
         price: (raw['price'] as num?)?.round() ?? 0,
         qty: (raw['qty'] as num?)?.round() ?? 1,
         photo: raw['photo'] as String? ?? '',
+        portionKey: raw['portionKey'] as String? ?? 'regular',
       );
     }).toList();
     final history = (data['history'] as List<dynamic>? ?? []).whereType<Map<String, dynamic>>().map((raw) {
