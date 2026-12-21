@@ -66,20 +66,19 @@ class FirestoreOrderRepository {
     );
     final cookRef=_db.collection('cooks').doc(cook.id);
     final orderRef=_orders.doc(id);
-    final capacityRef=cookRef.collection('dailyCapacity').doc(day);
     final requestedDay=order.requestedTime;
     final day='${requestedDay.year.toString().padLeft(4,'0')}-${requestedDay.month.toString().padLeft(2,'0')}-${requestedDay.day.toString().padLeft(2,'0')}';
+    final capacityRef=cookRef.collection('dailyCapacity').doc(day);
     await _db.runTransaction((transaction) async {
       final cookSnapshot=await transaction.get(cookRef);
+      final capacitySnapshot=await transaction.get(capacityRef);
       if(!cookSnapshot.exists||cookSnapshot.data()?['isPublished']!=true)throw StateError('This kitchen is not accepting orders.');
       final cookData=cookSnapshot.data()!;
       final configSnapshot=await transaction.get(_db.collection('marketplace_config').doc('main'));
       final commissionPercent=(configSnapshot.data()?['commissionPercent'] as num?)?.toDouble()??0;
       final commissionAmount=(order.subtotal*commissionPercent/100).round();
       final limit=(cookData['maxDailyOrders'] as num?)?.toInt()??20;
-      final storedCounts=cookData['dailyOrderCounts'];
-      final counts=storedCounts is Map?Map<String,int>.from(storedCounts.map((k,v)=>MapEntry(k.toString(),v is num?v.toInt():0))):<String,int>{};
-      final current=counts[day]??0;
+      final current=(capacitySnapshot.data()?['count'] as num?)?.toInt()??0;
       if(current>=limit)throw StateError('This kitchen has reached its daily order capacity. Please choose another date or chef.');
       final quantities=<String,int>{};
       for(final line in cart.lines){quantities.update(line.dish.id,(v)=>v+line.qty,ifAbsent:()=>line.qty);}
