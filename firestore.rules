@@ -81,7 +81,7 @@ service cloud.firestore {
         && ((request.resource.data.count == resource.data.count + 1
               && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid
               && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.status == 'requested')
-            || (request.resource.data.count == (resource.data.count - 1).clamp(0, 2147483647)
+            || (request.resource.data.count == (resource.data.count > 0 ? resource.data.count - 1 : 0)
               && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.status in ['cancelledByBuyer', 'declined']
               && (getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid
                 || getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.cookId == request.auth.uid)));
