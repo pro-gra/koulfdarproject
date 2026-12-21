@@ -893,6 +893,8 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
   var quantity = existing?.quantityLeft ?? 10;
   var prepMinutes = existing?.prepMinutes ?? 45;
   var availableToday = existing?.availableToday ?? true;
+  var availabilityMode=existing?.mode??AvailabilityMode.daily;
+  final selectedDays=<int>{...?existing?.days};
   final portionPrices=<String,TextEditingController>{for(final size in ['small','medium','large']) size:TextEditingController(text:existing?.portionPrices[size]?.toString()??'')};
   final extraName=TextEditingController();final extraPrice=TextEditingController();
   final comboName=TextEditingController();final comboPrice=TextEditingController();
@@ -1005,6 +1007,12 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
               decoration:InputDecoration(labelText:tr(context,'Preparation time','Temps de préparation','وقت التحضير')),
               items:[15,20,30,45,60,90,120].map((v)=>DropdownMenuItem(value:v,child:Text('$v min'))).toList(),
               onChanged:(v){if(v!=null)setSheet(()=>prepMinutes=v);}),
+            const SizedBox(height:12),
+            DropdownButtonFormField<AvailabilityMode>(value:availabilityMode,decoration:InputDecoration(labelText:tr(context,'Menu schedule','Planning du menu','جدولة القائمة')),items:AvailabilityMode.values.map((v)=>DropdownMenuItem(value:v,child:Text(switch(v){AvailabilityMode.daily=>tr(context,'Every day','Chaque jour','كل نهار'),AvailabilityMode.weekly=>tr(context,'Selected weekdays','Jours sélectionnés','أيام محددة'),AvailabilityMode.preorder=>tr(context,'Pre-order only','Sur précommande','طلب مسبق فقط')}))).toList(),onChanged:(v){if(v!=null)setSheet(()=>availabilityMode=v);}),
+            if(availabilityMode==AvailabilityMode.weekly)...[
+              const SizedBox(height:8),Text(tr(context,'Choose serving days','Choisissez les jours','اختار أيام التقديم')),
+              Wrap(spacing:6,children:[1,2,3,4,5,6,7].map((day){const labels=['','Mon','Tue','Wed','Thu','Fri','Sat','Sun'];const ar=['','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'];final selected=selectedDays.contains(day);return FilterChip(label:Text(tr(context,labels[day],labels[day],ar[day])),selected:selected,onSelected:(v)=>setSheet((){if(v){selectedDays.add(day);}else{selectedDays.remove(day);}}));}).toList()),
+            ],
             SwitchListTile(contentPadding:EdgeInsets.zero,value:availableToday,
               title:Text(tr(context,'Available today','Disponible aujourd’hui','متوفر اليوم')),
               subtitle:Text(tr(context,'Customers can order this dish today.','Les clients peuvent commander aujourd’hui.','يمكن للزبائن طلب هذا الطبق اليوم.')),
@@ -1036,8 +1044,8 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
                 ratingAvg:existing?.ratingAvg??0,ratingCount:existing?.ratingCount??0,
                 isActive:existing?.isActive??false,isNew:existing==null,
                 moderationStatus:existing?.moderationStatus??'pending',
-                mode:existing?.mode??AvailabilityMode.daily,
-                days:existing?.days??const <int>{1,2,3,4,5,6,7},
+                mode:availabilityMode,
+                days:availabilityMode==AvailabilityMode.weekly?selectedDays:const <int>{1,2,3,4,5,6,7},
                 portionPrices:{for(final entry in portionPrices.entries) if(int.tryParse(entry.value.text.trim()) case final v? when v>0) entry.key:v},
                 extras:extras,combos:combos,isRamadanSpecial:ramadan,isBreakfast:breakfast,familyFriendly:family,
               );
