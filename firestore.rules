@@ -176,7 +176,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     match /promotions/{promotionId} {
-      allow read: if signedIn() && resource.data.isActive == true;
+      allow read: if isAdmin() || (signedIn() && resource.data.isActive == true);
       allow write: if isAdmin();
     }
     match /complaints/{complaintId} {
