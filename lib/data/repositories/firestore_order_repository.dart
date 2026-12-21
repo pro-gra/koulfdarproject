@@ -66,6 +66,7 @@ class FirestoreOrderRepository {
     );
     final cookRef=_db.collection('cooks').doc(cook.id);
     final orderRef=_orders.doc(id);
+    final capacityRef=cookRef.collection('dailyCapacity').doc(day);
     final requestedDay=order.requestedTime;
     final day='${requestedDay.year.toString().padLeft(4,'0')}-${requestedDay.month.toString().padLeft(2,'0')}-${requestedDay.day.toString().padLeft(2,'0')}';
     await _db.runTransaction((transaction) async {
@@ -95,7 +96,7 @@ class FirestoreOrderRepository {
         reservations[dishRefs[i].id]=requested;
       }
       transaction.set(orderRef,{..._toMap(order),'orderDay':day,'inventoryReservations':reservations,'commissionPercent':commissionPercent,'commissionAmount':commissionAmount});
-      transaction.update(cookRef,{'dailyOrderCounts':{...counts,day:current+1},'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
+      transaction.set(capacityRef,{'day':day,'count':current+1,'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
       for(var i=0;i<dishRefs.length;i++){
         final dishRef=dishRefs[i];final data=dishSnapshots[i].data()!;
         final remaining=((data['quantityLeft'] as num?)?.toInt()??0)-(quantities[dishRef.id]??0);
