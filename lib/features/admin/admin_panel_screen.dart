@@ -248,7 +248,6 @@ class _Applications extends StatelessWidget {
         'isPaused': false,
         'isFeatured': false,
         'maxDailyOrders': 20,
-        'dailyOrderCounts': <String, int>{},
         'lastOrderId': '',
         'offersDelivery': false,
         'deliveryFee': 0,
