@@ -433,6 +433,12 @@ class ProfilePage extends ConsumerWidget {
               icon: const Icon(Icons.logout),
               label: Text(tr(context, 'Sign out', 'Déconnexion', 'خروج')),
             ),
+          SettingTile(
+            icon: Icons.support_agent_outlined,
+            title: tr(context, 'Report a problem', 'Signaler un problème', 'بلغ على مشكل'),
+            subtitle: tr(context, 'Send a complaint to the Koulfdar team', 'Envoyer une réclamation à Koulfdar', 'صيفط شكاية لفريق كولفدار'),
+            onTap: () => _showComplaintDialog(context),
+          ),
           const SizedBox(height: 20),
           Center(
             child: Text(
@@ -1177,4 +1183,26 @@ void showAddressPicker(BuildContext context, WidgetRef ref) {
       },
     ),
   );
+}
+
+Future<void> _showComplaintDialog(BuildContext context) async {
+  final subject=TextEditingController();final description=TextEditingController();
+  try{
+    await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
+      title:Text(tr(dialogContext,'Report a problem','Signaler un problème','بلغ على مشكل')),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:subject,decoration:InputDecoration(labelText:tr(dialogContext,'Subject','Sujet','الموضوع'))),
+        TextField(controller:description,minLines:3,maxLines:6,maxLength:2000,decoration:InputDecoration(labelText:tr(dialogContext,'Describe the issue','Décrivez le problème','شرح المشكل'))),
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text(tr(dialogContext,'Cancel','Annuler','إلغاء'))),
+        FilledButton(onPressed:() async {
+          final uid=FirebaseAuth.instance.currentUser?.uid;
+          if(uid==null||subject.text.trim().isEmpty||description.text.trim().length<10){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'Sign in and describe the issue in at least 10 characters.','Connectez-vous et décrivez le problème en 10 caractères minimum.','دخل لحسابك وشرح المشكل فـ10 حروف على الأقل.'))));return;}
+          try{await FirebaseFirestore.instance.collection('complaints').add({'buyerId':uid,'subject':subject.text.trim(),'description':description.text.trim(),'status':'open','createdAt':FieldValue.serverTimestamp()});if(dialogContext.mounted)Navigator.pop(dialogContext);if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'Your report was sent.','Votre signalement a été envoyé.','تصيفطات الشكاية ديالك.'))));}
+          catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+        },child:Text(tr(dialogContext,'Send','Envoyer','صيفط'))),
+      ],
+    ));
+  }finally{subject.dispose();description.dispose();}
 }
