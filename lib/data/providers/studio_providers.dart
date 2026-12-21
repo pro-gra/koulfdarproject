@@ -118,7 +118,7 @@ class StudioDishesController extends Notifier<List<Dish>> {
       portions: (data['portions'] as num?)?.round() ?? 1,
       category: _enumValue(DishCategory.values, data['category'], DishCategory.ready),
       tags: _enumSet(DietaryTag.values, data['tags']),
-      availableToday: data['availableToday'] != false,
+      availableToday: data['availableToday'] != false && (data['mode'] != 'weekly' || (data['days'] as List? ?? []).whereType<num>().map((v)=>v.toInt()).contains(DateTime.now().weekday)),
       quantityLeft: (data['quantityLeft'] as num?)?.round() ?? 0,
       prepMinutes: (data['prepMinutes'] as num?)?.round() ?? 45,
       ratingAvg: (data['ratingAvg'] as num?)?.toDouble() ?? 0,
