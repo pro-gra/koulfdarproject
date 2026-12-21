@@ -91,7 +91,7 @@ class CartController extends Notifier<Cart> {
       final int next = (lines[index].qty + qty).clamp(1, 20).toInt();
       lines[index] = CartLine(dish: dish, qty: next, portionKey: portionKey, unitPrice: unitPrice);
     } else {
-      lines.add(CartLine(dish: dish, qty: qty.clamp(1, 20).toInt()));
+      lines.add(CartLine(dish: dish, qty: qty.clamp(1, 20).toInt(), portionKey: portionKey, unitPrice: unitPrice));
     }
     state = state.copyWith(cookId: dish.cookId, lines: lines);
     return CartAddResult.added;
