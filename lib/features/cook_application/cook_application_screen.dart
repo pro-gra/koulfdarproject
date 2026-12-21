@@ -4,8 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import '../../data/providers/session_providers.dart';
+import '../../data/models/session.dart';
 
 String _tr(BuildContext c,String en,String fr,String ar){switch(Localizations.localeOf(c).languageCode){case 'fr':return fr;case 'ar':return ar;default:return en;}}
+
+String _cuisineLabel(BuildContext c,String key){switch(key){case 'Moroccan traditional':return _tr(c,'Moroccan traditional','Cuisine marocaine traditionnelle','الطبخ المغربي التقليدي');case 'Tagines':return _tr(c,'Tagines','Tajines','الطواجن');case 'Couscous':return _tr(c,'Couscous','Couscous','الكسكس');case 'Breakfast & msemen':return _tr(c,'Breakfast & msemen','Petit-déjeuner et msemen','الفطور والمسمن');case 'Pastries & bakery':return _tr(c,'Pastries & bakery','Pâtisseries et boulangerie','المعجنات والمخبوزات');case 'Desserts':return _tr(c,'Desserts','Desserts','الحلويات');case 'Healthy meals':return _tr(c,'Healthy meals','Repas équilibrés','وجبات صحية');case 'Soups':return _tr(c,'Soups','Soupes','الشوربات');case 'Seafood':return _tr(c,'Seafood','Fruits de mer','المأكولات البحرية');case 'Grilled dishes':return _tr(c,'Grilled dishes','Grillades','المشويات');case 'Vegetarian':return _tr(c,'Vegetarian','Végétarien','أطباق نباتية');case 'Street food':return _tr(c,'Street food','Street food','أكلات الشارع');default:return key;}}
 
 class CookApplicationScreen extends ConsumerStatefulWidget {
   const CookApplicationScreen({super.key});
@@ -34,7 +37,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
     final status=ref.read(sessionProvider).cookStatus;
     if(status==CookStatus.approved){
       if(_redirecting)return;_redirecting=true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)context.go('/chef/studio');});
+      WidgetsBinding.instance.addPostFrameCallback((_) async {if(!mounted)return;await ref.read(sessionProvider.notifier).switchRole(AppRole.cook);if(mounted)context.go('/chef/studio');});
     }
   }
   @override void dispose(){_name.dispose();_city.dispose();_cityFocus.dispose();_address.dispose();_bio.dispose();_cuisine.dispose();super.dispose();}
@@ -144,7 +147,7 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
         const SizedBox(height:14),
         Text(_tr(context,'Choose what you love to cook','Choisissez vos spécialités','اختار شنو كتحب تطيب'),style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
         const SizedBox(height:8),
-        Wrap(spacing:8,runSpacing:8,children:_cuisineOptions.map((option){final selected=_selectedCuisines.contains(option);return FilterChip(selected:selected,label:Text(option),avatar:Icon(selected?Icons.check_circle:Icons.restaurant_menu_outlined,size:17),onSelected:(value)=>setState((){if(value){_selectedCuisines.add(option);}else{_selectedCuisines.remove(option);}_cuisine.text=_selectedCuisines.join(', ');}));}).toList()),
+        Wrap(spacing:8,runSpacing:8,children:_cuisineOptions.map((option){final selected=_selectedCuisines.contains(option);return FilterChip(selected:selected,label:Text(_cuisineLabel(context,option)),avatar:Icon(selected?Icons.check_circle:Icons.restaurant_menu_outlined,size:17),onSelected:(value)=>setState((){if(value){_selectedCuisines.add(option);}else{_selectedCuisines.remove(option);}_cuisine.text=_selectedCuisines.join(', ');}));}).toList()),
         const SizedBox(height:20),
         Row(children:[
           const CircleAvatar(radius:15,child:Text('2')),
