@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'marketplace_tools_screen.dart';
 
 /// Private marketplace back office. Access is enforced by Firebase custom
 /// claims and Firestore rules; hiding this route is not the security boundary.
@@ -18,12 +19,12 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   String? _error;
 
   static const _sections = <String>[
-    'Overview', 'Chef applications', 'Chefs', 'Dishes', 'Orders', 'Users'
+    'Overview', 'Chef applications', 'Chefs', 'Dishes', 'Orders', 'Users', 'Marketplace'
   ];
   static const _icons = <IconData>[
     Icons.dashboard_outlined, Icons.fact_check_outlined,
     Icons.restaurant_outlined, Icons.restaurant_menu_outlined,
-    Icons.receipt_long_outlined, Icons.people_outline
+    Icons.receipt_long_outlined, Icons.people_outline, Icons.settings_suggest_outlined
   ];
 
   @override
@@ -109,7 +110,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       case 2: return const _CollectionList(collection: 'cooks', title: 'Chefs');
       case 3: return const _Dishes();
       case 4: return const _CollectionList(collection: 'orders', title: 'Orders');
-      default: return const _CollectionList(collection: 'users', title: 'Users');
+      case 5: return const _CollectionList(collection: 'users', title: 'Users');
+      default: return const MarketplaceToolsScreen();
     }
   }
 }
