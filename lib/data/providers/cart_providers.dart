@@ -104,10 +104,10 @@ class CartController extends Notifier<Cart> {
     );
   }
 
-  void setQty(String dishId, int qty) {
+  void setQty(String dishId, int qty, {String? portionKey}) {
     final List<CartLine> lines = <CartLine>[];
     for (final CartLine l in state.lines) {
-      if (l.dish.id == dishId) {
+      if (l.dish.id == dishId && (portionKey == null || l.portionKey == portionKey)) {
         if (qty > 0) {
           lines.add(CartLine(dish: l.dish, qty: qty.clamp(1, 20).toInt(), portionKey: l.portionKey, unitPrice: l.unitPrice));
         }
