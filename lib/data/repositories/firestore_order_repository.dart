@@ -64,7 +64,20 @@ class FirestoreOrderRepository {
       promoCode: cart.promoCode,
       discountAmount: cart.discountAmount,
     );
-    await _orders.doc(id).set(_toMap(order));
+    final cookRef=_db.collection('cooks').doc(cook.id);
+    final orderRef=_orders.doc(id);
+    final day='${now.year.toString().padLeft(4,'0')}-${now.month.toString().padLeft(2,'0')}-${now.day.toString().padLeft(2,'0')}';
+    await _db.runTransaction((transaction) async {
+      final cookSnapshot=await transaction.get(cookRef);
+      if(!cookSnapshot.exists||cookSnapshot.data()?['isPublished']!=true)throw StateError('This kitchen is not accepting orders.');
+      final cookData=cookSnapshot.data()!;
+      final limit=(cookData['maxDailyOrders'] as num?)?.toInt()??20;
+      final sameDay=cookData['dailyOrderDate']==day;
+      final current=sameDay?(cookData['dailyOrderCount'] as num?)?.toInt()??0:0;
+      if(current>=limit)throw StateError('This kitchen has reached its daily order capacity. Please choose another date or chef.');
+      transaction.set(orderRef,{..._toMap(order),'orderDay':day});
+      transaction.update(cookRef,{'dailyOrderDate':day,'dailyOrderCount':current+1,'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
+    });
     return order;
   }
 
