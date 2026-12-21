@@ -6,12 +6,14 @@ import '../models/order.dart';
 
 @immutable
 class CartLine {
-  const CartLine({required this.dish, required this.qty});
+  const CartLine({required this.dish, required this.qty, this.portionKey = 'regular', this.unitPrice});
 
   final Dish dish;
   final int qty;
-
-  int get total => dish.price * qty;
+  final String portionKey;
+  final int? unitPrice;
+  int get price => unitPrice ?? dish.price;
+  int get total => price * qty;
 }
 
 enum CartAddResult { added, differentCook }
@@ -71,15 +73,15 @@ class CartController extends Notifier<Cart> {
   /// A cart holds dishes from one cook only. Returns
   /// [CartAddResult.differentCook] without changing anything when the dish
   /// belongs to another cook; call [replaceWith] after the user confirms.
-  CartAddResult add(Dish dish, int qty) {
+  CartAddResult add(Dish dish, int qty, {String portionKey = 'regular', int? unitPrice}) {
     if (state.cookId != null && state.cookId != dish.cookId && !state.isEmpty) {
       return CartAddResult.differentCook;
     }
     final List<CartLine> lines = <CartLine>[...state.lines];
-    final int index = lines.indexWhere((CartLine l) => l.dish.id == dish.id);
+    final int index = lines.indexWhere((CartLine l) => l.dish.id == dish.id && l.portionKey == portionKey);
     if (index >= 0) {
       final int next = (lines[index].qty + qty).clamp(1, 20).toInt();
-      lines[index] = CartLine(dish: dish, qty: next);
+      lines[index] = CartLine(dish: dish, qty: next, portionKey: portionKey, unitPrice: unitPrice);
     } else {
       lines.add(CartLine(dish: dish, qty: qty.clamp(1, 20).toInt()));
     }
@@ -87,10 +89,10 @@ class CartController extends Notifier<Cart> {
     return CartAddResult.added;
   }
 
-  void replaceWith(Dish dish, int qty) {
+  void replaceWith(Dish dish, int qty, {String portionKey = 'regular', int? unitPrice}) {
     state = Cart(
       cookId: dish.cookId,
-      lines: <CartLine>[CartLine(dish: dish, qty: qty.clamp(1, 20).toInt())],
+      lines: <CartLine>[CartLine(dish: dish, qty: qty.clamp(1, 20).toInt(), portionKey: portionKey, unitPrice: unitPrice)],
     );
   }
 
@@ -99,7 +101,7 @@ class CartController extends Notifier<Cart> {
     for (final CartLine l in state.lines) {
       if (l.dish.id == dishId) {
         if (qty > 0) {
-          lines.add(CartLine(dish: l.dish, qty: qty.clamp(1, 20).toInt()));
+          lines.add(CartLine(dish: l.dish, qty: qty.clamp(1, 20).toInt(), portionKey: l.portionKey, unitPrice: l.unitPrice));
         }
       } else {
         lines.add(l);
