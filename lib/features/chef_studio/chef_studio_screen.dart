@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/models/session.dart';
@@ -62,6 +64,8 @@ class _ChefDashboard extends ConsumerWidget {
         _Stat(label:tr(context,'Menu items available','Plats disponibles','وجبات متوفرة'),value:available.toString(),icon:Icons.restaurant_menu),
         _Stat(label:tr(context,'Completed sales','Ventes terminées','المبيعات المكتملة'),value:sales.toString()+' MAD',icon:Icons.payments),
       ]),
+      const SizedBox(height:18),
+      _DailyCapacityCard(orders:orders),
       const SizedBox(height:20),
       Text(tr(context,'Latest orders','Dernières commandes','أحدث الطلبات'),style:Theme.of(context).textTheme.titleLarge),
       const SizedBox(height:10),
@@ -89,4 +93,17 @@ class _ChefSettings extends ConsumerWidget {
     const SizedBox(height:20),
     OutlinedButton.icon(onPressed:() async {await ref.read(sessionProvider.notifier).signOut();ref.invalidate(ordersProvider);if(context.mounted)context.go('/welcome');},icon:const Icon(Icons.logout),label:Text(tr(context,'Sign out','Déconnexion','تسجيل الخروج'))),
   ]);
+}
+
+class _DailyCapacityCard extends StatefulWidget {
+  const _DailyCapacityCard({required this.orders});
+  final List<Order> orders;
+  @override State<_DailyCapacityCard> createState()=>_DailyCapacityCardState();
+}
+class _DailyCapacityCardState extends State<_DailyCapacityCard>{
+  int _limit=20;bool _loading=true;
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {try{final uid=FirebaseAuth.instance.currentUser?.uid;if(uid==null)return;final doc=await FirebaseFirestore.instance.collection('cooks').doc(uid).get();if(mounted)setState(()=>_limit=(doc.data()?['maxDailyOrders'] as num?)?.toInt()??20);}finally{if(mounted)setState(()=>_loading=false);}}
+  Future<void> _edit() async {final c=TextEditingController(text:_limit.toString());final value=await showDialog<int>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Daily order capacity'),content:TextField(controller:c,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Maximum orders per day')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,int.tryParse(c.text)),child:const Text('Save'))]));c.dispose();if(value==null||value<1||value>300)return;final uid=FirebaseAuth.instance.currentUser?.uid;if(uid==null)return;await FirebaseFirestore.instance.collection('cooks').doc(uid).update({'maxDailyOrders':value,'updatedAt':FieldValue.serverTimestamp()});if(mounted)setState(()=>_limit=value);}
+  @override Widget build(BuildContext context){final now=DateTime.now();final today=widget.orders.where((o)=>o.createdAt.year==now.year&&o.createdAt.month==now.month&&o.createdAt.day==now.day&&o.status!=OrderStatus.cancelledByBuyer&&o.status!=OrderStatus.cancelledByCook&&o.status!=OrderStatus.declined).length;return Card(child:ListTile(leading:const Icon(Icons.speed),title:const Text('Daily order capacity'),subtitle:Text('$today / $_limit orders today'),trailing:TextButton(onPressed:_loading?null:_edit,child:const Text('Set limit'))));}
 }
