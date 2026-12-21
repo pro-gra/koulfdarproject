@@ -92,7 +92,17 @@ service cloud.firestore {
         && ((resource.data.status in ['pending', 'draft']
               && request.resource.data.status == resource.data.status)
           || (resource.data.status in ['available', 'paused']
-              && request.resource.data.status in ['available', 'paused'])));
+              && request.resource.data.status in ['available', 'paused'])))
+        || (signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantityLeft', 'isActive', 'updatedAt', 'inventoryOrderId'])
+          && request.resource.data.quantityLeft is int
+          && request.resource.data.quantityLeft >= 0
+          && request.resource.data.quantityLeft < resource.data.quantityLeft
+          && request.resource.data.isActive == (request.resource.data.quantityLeft > 0)
+          && request.resource.data.inventoryOrderId is string
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.cookId == resource.data.cookId
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.buyerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.inventoryReservations[resource.id] == resource.data.quantityLeft - request.resource.data.quantityLeft);
       allow delete: if isAdmin() || (signedIn()
         && resource.data.cookId == request.auth.uid
         && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true);
