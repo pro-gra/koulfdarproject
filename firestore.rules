@@ -58,8 +58,21 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'isPaused', 'updatedAt', 'latitude', 'longitude', 'neighborhood',
             'kitchenName', 'chefName', 'name', 'bio', 'cuisine',
-            'offersDelivery', 'deliveryFee', 'maxDailyOrders'
-          ]));
+            'offersDelivery', 'deliveryFee', 'maxDailyOrders', 'isFeatured'
+          ]))
+        || (signedIn() && resource.data.isPublished == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'dailyOrderDate', 'dailyOrderCount', 'lastOrderId', 'updatedAt'
+          ])
+          && request.resource.data.dailyOrderDate is string
+          && request.resource.data.dailyOrderCount is int
+          && request.resource.data.dailyOrderCount == (resource.data.dailyOrderDate == request.resource.data.dailyOrderDate
+            ? (resource.data.dailyOrderCount is int ? resource.data.dailyOrderCount : 0) + 1 : 1)
+          && request.resource.data.lastOrderId is string
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.cookId == cookId
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.status == 'requested'
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.orderDay == request.resource.data.dailyOrderDate);
       allow delete: if isAdmin();
     }
 
@@ -169,6 +182,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.buyerId == request.auth.uid
         && request.resource.data.status == 'requested'
+        && request.resource.data.orderDay is string
         && request.resource.data.paymentMethod == 'cashOnDelivery'
         && (request.resource.data.fulfillment != 'delivery'
           || (request.resource.data.addressNote is string
