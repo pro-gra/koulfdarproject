@@ -146,6 +146,12 @@ class FirestoreCatalogRepository implements CatalogRepository {
       isNew: data['isNew'] == true,
       mode: _enumValue(AvailabilityMode.values, data['mode'], AvailabilityMode.daily),
       days: _intSet(data['days']),
+      portionPrices: _intMap(data['portionPrices']),
+      extras: _mapList(data['extras']),
+      combos: _mapList(data['combos']),
+      isRamadanSpecial: data['isRamadanSpecial'] == true,
+      isBreakfast: data['isBreakfast'] == true,
+      familyFriendly: data['familyFriendly'] == true,
     );
   }
 
@@ -162,6 +168,9 @@ class FirestoreCatalogRepository implements CatalogRepository {
     );
   }
 }
+
+Map<String,int> _intMap(dynamic value) => value is Map ? value.map((k,v)=>MapEntry(k.toString(),v is num?v.round():0)) : <String,int>{};
+List<Map<String,dynamic>> _mapList(dynamic value) => value is Iterable ? value.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList() : <Map<String,dynamic>>[];
 
 LocalizedText _localized(dynamic value, {String fallback = ''}) {
   if (value is Map) {
