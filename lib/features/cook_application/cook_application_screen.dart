@@ -21,8 +21,22 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
   final _form=GlobalKey<FormState>();
   final _cityFocus=FocusNode();
   final _name=TextEditingController(),_city=TextEditingController(),_address=TextEditingController(),_bio=TextEditingController(),_cuisine=TextEditingController();
-  bool _busy=false,_locating=false;
+  bool _busy=false,_locating=false,_checkingApplication=true,_redirecting=false;
+  final Set<String> _selectedCuisines=<String>{};
+  static const _cuisineOptions=<String>['Moroccan traditional','Tagines','Couscous','Breakfast & msemen','Pastries & bakery','Desserts','Healthy meals','Soups','Seafood','Grilled dishes','Vegetarian','Street food'];
   double? _latitude,_longitude;
+  @override void initState(){super.initState();_loadExistingApplication();}
+  Future<void> _loadExistingApplication() async {
+    try { await ref.read(sessionProvider.notifier).refreshCookStatus(); }
+    catch (_) {}
+    if(!mounted)return;
+    setState(()=>_checkingApplication=false);
+    final status=ref.read(sessionProvider).cookStatus;
+    if(status==CookStatus.approved){
+      if(_redirecting)return;_redirecting=true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {if(mounted)context.go('/chef/studio');});
+    }
+  }
   @override void dispose(){_name.dispose();_city.dispose();_cityFocus.dispose();_address.dispose();_bio.dispose();_cuisine.dispose();super.dispose();}
 
   Future<void> _positionMe() async {
@@ -57,6 +71,8 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
 
   Future<void> _submit() async {
     if(!_form.currentState!.validate()||_busy)return;
+    if(_selectedCuisines.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr(context,'Select at least one cooking specialty.','Choisissez au moins une spécialité.','اختار على الأقل نوع واحد من الماكلة.'))));return;}
+    _cuisine.text=_selectedCuisines.join(', ');
     if(_latitude==null||_longitude==null){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_tr(context,'Tap “Position me” to add your kitchen coordinates, or enable location and try again.','Appuyez sur « Me localiser » pour ajouter les coordonnées de votre cuisine.','اضغط على «حدد موقعي» لإضافة إحداثيات المطبخ.'))));return;}
     setState(()=>_busy=true);
     try{
@@ -73,6 +89,9 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
 
   @override Widget build(BuildContext context){
     final session=ref.watch(sessionProvider);
+    if(_checkingApplication)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if(session.cookStatus==CookStatus.approved)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if(session.cookStatus==CookStatus.pending)return Scaffold(appBar:AppBar(title:Text(_tr(context,'Application under review','Candidature en cours','الطلب قيد المراجعة'))),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.hourglass_top_rounded,size:54),const SizedBox(height:16),Text(_tr(context,'Your kitchen application is already submitted.','Votre candidature est déjà envoyée.','طلب المطبخ ديالك تصيفط من قبل.'),textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),Text(_tr(context,'You do not need to fill in the form again. We will notify you after the review.','Vous n’avez pas besoin de remplir le formulaire à nouveau.','ما محتاجش تعاود تعمر الاستمارة. غادي نعلموك من بعد المراجعة.'),textAlign:TextAlign.center),const SizedBox(height:20),FilledButton(onPressed:()=>context.go('/b/home'),child:Text(_tr(context,'Back to Koulfdar','Retour à Koulfdar','رجوع لكولفدار')))]))));
     if(!session.signedIn)return Scaffold(appBar:AppBar(title:Text(_tr(context,'Chef application','Candidature cuisinière','طلب الانضمام'))),body:Center(child:FilledButton(onPressed:()=>context.go('/login?next=/cook/apply'),child:Text(_tr(context,'Sign in first','Connectez-vous','سجل الدخول أولا')))));
     return Scaffold(
       appBar:AppBar(
@@ -123,7 +142,9 @@ class _CookApplicationScreenState extends ConsumerState<CookApplicationScreen>{
         const SizedBox(height:16),
         TextFormField(controller:_name,textCapitalization:TextCapitalization.words,decoration:InputDecoration(labelText:_tr(context,'Your full name','Votre nom complet','اسمك الكامل'),prefixIcon:const Icon(Icons.person_outline)),validator:(v)=>v==null||v.trim().length<2?_tr(context,'Enter your name.','Saisissez votre nom.','أدخل اسمك.'):null),
         const SizedBox(height:14),
-        TextFormField(controller:_cuisine,decoration:InputDecoration(labelText:_tr(context,'What do you cook?','Que cuisinez-vous ?','ماذا تطبخ؟'),prefixIcon:const Icon(Icons.restaurant_menu)),validator:(v)=>v==null||v.trim().isEmpty?_tr(context,'Tell us your specialties.','Indiquez vos spécialités.','أخبرنا عن تخصصاتك.'):null),
+        Text(_tr(context,'Choose what you love to cook','Choisissez vos spécialités','اختار شنو كتحب تطيب'),style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+        const SizedBox(height:8),
+        Wrap(spacing:8,runSpacing:8,children:_cuisineOptions.map((option){final selected=_selectedCuisines.contains(option);return FilterChip(selected:selected,label:Text(option),avatar:Icon(selected?Icons.check_circle:Icons.restaurant_menu_outlined,size:17),onSelected:(value)=>setState((){if(value){_selectedCuisines.add(option);}else{_selectedCuisines.remove(option);}_cuisine.text=_selectedCuisines.join(', ');}));}).toList()),
         const SizedBox(height:20),
         Row(children:[
           const CircleAvatar(radius:15,child:Text('2')),
