@@ -27,6 +27,8 @@ class Cart {
     this.time,
     this.note = '',
     this.address = '',
+    this.promoCode = '',
+    this.discountPercent = 0,
   });
 
   final String? cookId;
@@ -35,14 +37,16 @@ class Cart {
   final DateTime? time;
   final String note;
   final String address;
+  final String promoCode;
+  final double discountPercent;
 
   bool get isEmpty => lines.isEmpty;
 
   int get itemCount =>
       lines.fold<int>(0, (int sum, CartLine l) => sum + l.qty);
 
-  int get subtotal =>
-      lines.fold<int>(0, (int sum, CartLine l) => sum + l.total);
+  int get subtotal => lines.fold<int>(0, (int sum, CartLine l) => sum + l.total);
+  int get discountAmount => (subtotal * discountPercent / 100).round();
 
   Cart copyWith({
     String? cookId,
@@ -51,6 +55,8 @@ class Cart {
     DateTime? time,
     String? note,
     String? address,
+    String? promoCode,
+    double? discountPercent,
   }) {
     return Cart(
       cookId: cookId ?? this.cookId,
@@ -59,6 +65,8 @@ class Cart {
       time: time ?? this.time,
       note: note ?? this.note,
       address: address ?? this.address,
+      promoCode: promoCode ?? this.promoCode,
+      discountPercent: discountPercent ?? this.discountPercent,
     );
   }
 }
@@ -114,5 +122,6 @@ class CartController extends Notifier<Cart> {
   void setTime(DateTime t) => state = state.copyWith(time: t);
   void setNote(String v) => state = state.copyWith(note: v);
   void setAddress(String v) => state = state.copyWith(address: v);
+  void setPromotion(String code, double percent) => state = state.copyWith(promoCode: code, discountPercent: percent);
   void clear() => state = const Cart();
 }
