@@ -248,9 +248,11 @@ class BasketPage extends ConsumerWidget{
      const SizedBox(height:8),
    ],
    if(cart.fulfillment==Fulfillment.delivery)...[TextFormField(initialValue:cart.address,decoration:InputDecoration(labelText:tr(context,'Delivery address','Adresse de livraison','عنوان التوصيل'),hintText:tr(context,'Street, building, floor and neighborhood','Rue, immeuble, étage et quartier','الزنقة، العمارة، الطابق والحي'),prefixIcon:const Icon(Icons.location_on_outlined)),onChanged:ref.read(cartProvider.notifier).setAddress),const SizedBox(height:12)],
+   if(cart.promoCode.isNotEmpty)ListTile(leading:const Icon(Icons.local_offer_outlined),title:Text(cart.promoCode),subtitle:Text(tr(context,'Promotion applied','Promotion appliquée','تم تطبيق العرض')),trailing:Text('-${cart.discountAmount} MAD')),
+   Align(alignment:AlignmentDirectional.centerStart,child:TextButton.icon(onPressed:()=>_applyPromotion(context,ref),icon:const Icon(Icons.discount_outlined),label:Text(tr(context,'Apply promotion code','Appliquer un code promo','استعمل كود تخفيض')))),
    const SizedBox(height:14),TextField(decoration:InputDecoration(labelText:tr(context,'Note for the cook','Note pour la cuisinière','ملاحظة للطباخة')),onChanged:ref.read(cartProvider.notifier).setNote),
    Container(margin:const EdgeInsets.only(top:14),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:context.softFill,borderRadius:BorderRadius.circular(14),border:Border.all(color:context.borderColor)),child:Row(children:[Icon(Icons.payments_outlined,color:context.tileBlue),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(tr(context,'Cash on delivery','Paiement à la livraison','الدفع عند الاستلام'),style:const TextStyle(fontWeight:FontWeight.w900)),Text(tr(context,'Pay the cook in cash when you receive your order. Online payment is not available.','Payez la cuisinière en espèces à la réception. Le paiement en ligne n’est pas disponible.','خلص الطباخة نقداً ملي توصلك الطلبية. الدفع الإلكتروني غير متاح.'),style:TextStyle(fontSize:12,color:context.mutedColor))]))])),
-   const SizedBox(height:20),Row(children:[Expanded(child:Text(tr(context,'Total','Total','المجموع'),style:Theme.of(context).textTheme.titleLarge)),Text((cart.subtotal+deliveryFee).toString()+' MAD',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,color:context.inkPrimary))]),
+   const SizedBox(height:20),Row(children:[Expanded(child:Text(tr(context,'Total','Total','المجموع'),style:Theme.of(context).textTheme.titleLarge)),Text((cart.subtotal+deliveryFee-cart.discountAmount).clamp(0,1<<31).toString()+' MAD',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,color:context.inkPrimary))]),
    const SizedBox(height:14),SizedBox(width:double.infinity,child:ElevatedButton(onPressed:(cart.fulfillment==Fulfillment.delivery&&cart.address.trim().isEmpty)|| (cart.lines.any((line)=>line.dish.mode==AvailabilityMode.preorder)&&cart.time==null)?null:()=>_placeOrder(context,ref,cart,cook),child:Text(tr(context,'Confirm order · Cash on delivery','Confirmer · Paiement à la livraison','أكد الطلب · الدفع عند الاستلام')))),
   ]));
  }
@@ -1209,4 +1211,19 @@ Future<void> _showComplaintDialog(BuildContext context) async {
       ],
     ));
   }finally{subject.dispose();description.dispose();}
+}
+
+Future<void> _applyPromotion(BuildContext context,WidgetRef ref) async {
+  final controller=TextEditingController();
+  try{
+    final accepted=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(title:Text(tr(dialog,'Promotion code','Code promo','كود التخفيض')),content:TextField(controller:controller,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(hintText:'KOULFDAR10')),actions:[TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(tr(dialog,'Cancel','Annuler','إلغاء'))),FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:Text(tr(dialog,'Apply','Appliquer','طبق')))]));
+    if(accepted!=true)return;
+    final code=controller.text.trim().toUpperCase();
+    final result=await FirebaseFirestore.instance.collection('promotions').where('code',isEqualTo:code).where('isActive',isEqualTo:true).limit(1).get();
+    if(result.docs.isEmpty){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'Promotion code not found or inactive.','Code promo introuvable ou inactif.','كود التخفيض غير صالح أو غير نشط.'))));return;}
+    final percent=(result.docs.first.data()['discountPercent'] as num?)?.toDouble()??0;
+    ref.read(cartProvider.notifier).setPromotion(code,percent);
+    if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(context,'Promotion applied.','Promotion appliquée.','تم تطبيق التخفيض.'))));
+  }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+  finally{controller.dispose();}
 }
