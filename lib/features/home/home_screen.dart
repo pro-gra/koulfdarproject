@@ -889,6 +889,11 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
   var quantity = existing?.quantityLeft ?? 10;
   var prepMinutes = existing?.prepMinutes ?? 45;
   var availableToday = existing?.availableToday ?? true;
+  final portionPrices=<String,TextEditingController>{for(final size in ['small','medium','large']) size:TextEditingController(text:existing?.portionPrices[size]?.toString()??'')};
+  final extraName=TextEditingController();final extraPrice=TextEditingController();
+  final comboName=TextEditingController();final comboPrice=TextEditingController();
+  final extras=<Map<String,dynamic>>[...?existing?.extras];final combos=<Map<String,dynamic>>[...?existing?.combos];
+  var ramadan=existing?.isRamadanSpecial??false;var breakfast=existing?.isBreakfast??false;var family=existing?.familyFriendly??false;
 
   showModalBottomSheet<void>(
     context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
@@ -964,6 +969,21 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
             const SizedBox(height:17),
             TextField(controller:price,keyboardType:TextInputType.number,
               decoration:const InputDecoration(labelText:'Price per portion (MAD)',prefixIcon:Icon(Icons.payments_outlined))),
+            const SizedBox(height:10),
+            Text(tr(context,'Optional portion sizes','Tailles de portions','أحجام الحصص الاختيارية'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            for(final size in ['small','medium','large']) Padding(padding:const EdgeInsets.only(top:7),child:TextField(controller:portionPrices[size],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:switch(size){'small'=>tr(context,'Small · MAD','Petit · MAD','صغير · درهم'),'medium'=>tr(context,'Medium · MAD','Moyen · MAD','متوسط · درهم'),_=>tr(context,'Large / family · MAD','Grand / familial · MAD','كبير / عائلي · درهم')}))),
+            const SizedBox(height:14),
+            Text(tr(context,'Extras and add-ons','Suppléments','إضافات'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            Row(children:[Expanded(child:TextField(controller:extraName,decoration:InputDecoration(labelText:tr(context,'Extra name','Nom du supplément','اسم الإضافة')))),const SizedBox(width:8),SizedBox(width:95,child:TextField(controller:extraPrice,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'MAD'))),IconButton(onPressed:(){final v=int.tryParse(extraPrice.text);if(extraName.text.trim().isNotEmpty&&v!=null&&v>=0)setSheet((){extras.add({'name':extraName.text.trim(),'price':v});extraName.clear();extraPrice.clear();});},icon:const Icon(Icons.add_circle))]),
+            ...extras.map((e)=>ListTile(dense:true,title:Text(e['name'].toString()),trailing:Text('+ ${e['price']} MAD'))),
+            const SizedBox(height:12),
+            Text(tr(context,'Meal combos','Menus combinés','وجبات مركبة'),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            Row(children:[Expanded(child:TextField(controller:comboName,decoration:InputDecoration(labelText:tr(context,'Combo name','Nom du menu','اسم الوجبة المركبة')))),const SizedBox(width:8),SizedBox(width:95,child:TextField(controller:comboPrice,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'MAD'))),IconButton(onPressed:(){final v=int.tryParse(comboPrice.text);if(comboName.text.trim().isNotEmpty&&v!=null&&v>0)setSheet((){combos.add({'name':comboName.text.trim(),'price':v});comboName.clear();comboPrice.clear();});},icon:const Icon(Icons.add_circle))]),
+            ...combos.map((e)=>ListTile(dense:true,title:Text(e['name'].toString()),trailing:Text('${e['price']} MAD'))),
+            const SizedBox(height:12),
+            SwitchListTile(contentPadding:EdgeInsets.zero,value:ramadan,title:Text(tr(context,'Ramadan special','Spécial Ramadan','عرض رمضان')),onChanged:(v)=>setSheet(()=>ramadan=v)),
+            SwitchListTile(contentPadding:EdgeInsets.zero,value:breakfast,title:Text(tr(context,'Breakfast menu','Menu petit-déjeuner','قائمة الفطور')),onChanged:(v)=>setSheet(()=>breakfast=v)),
+            SwitchListTile(contentPadding:EdgeInsets.zero,value:family,title:Text(tr(context,'Family portions available','Portions familiales','حصص عائلية')),onChanged:(v)=>setSheet(()=>family=v)),
             const SizedBox(height:11),
             Row(children:[
               Expanded(child:DropdownButtonFormField<int>(value:portions,
@@ -1014,6 +1034,8 @@ void dishEditor(BuildContext context, WidgetRef ref, {Dish? existing}) {
                 moderationStatus:existing?.moderationStatus??'pending',
                 mode:existing?.mode??AvailabilityMode.daily,
                 days:existing?.days??const <int>{1,2,3,4,5,6,7},
+                portionPrices:{for(final entry in portionPrices.entries) if(int.tryParse(entry.value.text.trim()) case final v? when v>0) entry.key:v},
+                extras:extras,combos:combos,isRamadanSpecial:ramadan,isBreakfast:breakfast,familyFriendly:family,
               );
               try{
                 await ref.read(studioDishesProvider.notifier).upsert(dish);
