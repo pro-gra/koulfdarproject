@@ -95,12 +95,20 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantityLeft', 'isActive', 'updatedAt', 'inventoryOrderId'])
           && request.resource.data.quantityLeft is int
           && request.resource.data.quantityLeft >= 0
-          && request.resource.data.quantityLeft < resource.data.quantityLeft
-          && request.resource.data.isActive == (request.resource.data.quantityLeft > 0)
-          && request.resource.data.inventoryOrderId is string
+          request.resource.data.inventoryOrderId is string
           && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.cookId == resource.data.cookId
-          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.buyerId == request.auth.uid
-          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.inventoryReservations[dishId] == resource.data.quantityLeft - request.resource.data.quantityLeft);
+          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.inventoryReservations[dishId] is int
+          && ((request.resource.data.quantityLeft < resource.data.quantityLeft
+              && request.resource.data.isActive == (request.resource.data.quantityLeft > 0)
+              && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.status == 'requested'
+              && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.buyerId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.inventoryReservations[dishId] == resource.data.quantityLeft - request.resource.data.quantityLeft)
+            || (request.resource.data.quantityLeft > resource.data.quantityLeft
+              && request.resource.data.isActive == true
+              && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.status in ['cancelledByBuyer', 'declined']
+              && (getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.buyerId == request.auth.uid
+                || getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.cookId == request.auth.uid)
+              && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.inventoryOrderId)).data.inventoryReservations[dishId] == request.resource.data.quantityLeft - resource.data.quantityLeft)));
       allow delete: if isAdmin() || (signedIn()
         && resource.data.cookId == request.auth.uid
         && get(/databases/$(database)/documents/cooks/$(request.auth.uid)).data.isPublished == true);
