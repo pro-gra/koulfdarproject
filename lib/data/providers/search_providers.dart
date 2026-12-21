@@ -135,7 +135,7 @@ List<Dish> searchDishes(
 ) {
   final String q = query.trim().toLowerCase();
   final List<Dish> out = catalog.dishes.where((Dish d) {
-    if (!d.isActive) {
+    if (!d.isActive || !d.availableToday) {
       return false;
     }
     if (f.category != null && d.category != f.category) {
