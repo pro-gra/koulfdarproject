@@ -24,6 +24,7 @@ class Cook {
     this.latitude,
     this.longitude,
     this.isPaused = false,
+    this.isFeatured = false,
   });
 
   final String id;
@@ -49,6 +50,7 @@ class Cook {
   final double? latitude;
   final double? longitude;
   final bool isPaused;
+  final bool isFeatured;
 
   int get yearsCooking =>
       (DateTime.now().year - cookingSince).clamp(1, 60).toInt();
@@ -62,6 +64,7 @@ class Cook {
     bool? verified,
     bool? offersDelivery,
     bool? isPaused,
+    bool? isFeatured,
     double? ratingAvg,
     int? ratingCount,
     int? ordersCompleted,
@@ -87,6 +90,7 @@ class Cook {
       latitude: latitude,
       longitude: longitude,
       isPaused: isPaused ?? this.isPaused,
+      isFeatured: isFeatured ?? this.isFeatured,
     );
   }
 }
