@@ -59,18 +59,27 @@ service cloud.firestore {
             'isPaused', 'updatedAt', 'latitude', 'longitude', 'neighborhood',
             'kitchenName', 'chefName', 'name', 'bio', 'cuisine',
             'offersDelivery', 'deliveryFee', 'maxDailyOrders', 'isFeatured'
-          ]))
-        || (signedIn() && resource.data.isPublished == true
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dailyOrderCounts', 'lastOrderId', 'updatedAt'])
-          && request.resource.data.dailyOrderCounts is map
-          && request.resource.data.lastOrderId is string
-          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.cookId == cookId
-          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid
-          && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.status == 'requested'
-          && request.resource.data.dailyOrderCounts[getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.orderDay] ==
-            ((resource.data.dailyOrderCounts is map
-              && resource.data.dailyOrderCounts[getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.orderDay] is int)
-              ? resource.data.dailyOrderCounts[getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.orderDay] + 1 : 1));
+          ]));
+      allow delete: if isAdmin();
+    }
+
+    match /cooks/{cookId}/dailyCapacity/{day} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == cookId);
+      allow create: if signedIn()
+        && request.resource.data.day == day
+        && request.resource.data.count == 1
+        && request.resource.data.lastOrderId is string
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.cookId == cookId
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.orderDay == day;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day', 'count', 'lastOrderId', 'updatedAt'])
+        && request.resource.data.day == day
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.lastOrderId is string
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.cookId == cookId
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.buyerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.orderDay == day;
       allow delete: if isAdmin();
     }
 
@@ -202,10 +211,10 @@ service cloud.firestore {
         && request.resource.data.inventoryReservations is map
         && request.resource.data.paymentMethod == 'cashOnDelivery'
         && getAfter(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.lastOrderId == orderId
-        && getAfter(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderCounts[request.resource.data.orderDay] ==
-          ((get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderCounts is map
-            && get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderCounts[request.resource.data.orderDay] is int)
-            ? get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)).data.dailyOrderCounts[request.resource.data.orderDay] + 1 : 1)
+        && getAfter(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)/dailyCapacity/$(request.resource.data.orderDay)).data.lastOrderId == orderId
+        && getAfter(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)/dailyCapacity/$(request.resource.data.orderDay)).data.count ==
+          ((exists(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)/dailyCapacity/$(request.resource.data.orderDay))
+            ? get(/databases/$(database)/documents/cooks/$(request.resource.data.cookId)/dailyCapacity/$(request.resource.data.orderDay)).data.count : 0) + 1)
         && (request.resource.data.fulfillment != 'delivery'
           || (request.resource.data.addressNote is string
             && request.resource.data.addressNote.size() > 5))
