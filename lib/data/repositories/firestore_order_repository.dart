@@ -132,6 +132,9 @@ class FirestoreOrderRepository {
       final releaseRefs=shouldReleaseStock?reservations.keys.map((dishId)=>_db.collection('dishes').doc(dishId)).toList():<DocumentReference<Map<String,dynamic>>>[];
       final releaseSnapshots=<DocumentSnapshot<Map<String,dynamic>>>[];
       for(final dishRef in releaseRefs){releaseSnapshots.add(await transaction.get(dishRef));}
+      final orderDay=snapshot.data()?['orderDay'] as String?;
+      final capacityRef=orderDay==null?null:_db.collection('cooks').doc(order.cookId).collection('dailyCapacity').doc(orderDay);
+      final capacitySnapshot=shouldReleaseStock&&capacityRef!=null?await transaction.get(capacityRef):null;
       final history = [...order.history, OrderEvent(status: status, at: DateTime.now())];
       transaction.update(ref, {
         'status': status.name,
@@ -162,6 +165,10 @@ class FirestoreOrderRepository {
           final restored=((data['quantityLeft'] as num?)?.toInt()??0)+(reservations[releaseRefs[i].id]??0);
           transaction.update(releaseRefs[i],{'quantityLeft':restored,'isActive':true,'inventoryOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
         }
+      }
+      if(capacityRef!=null&&capacitySnapshot?.exists==true){
+        final count=(capacitySnapshot?.data()?['count'] as num?)?.toInt()??0;
+        transaction.update(capacityRef,{'count':(count-1).clamp(0,1<<31),'lastOrderId':id,'updatedAt':FieldValue.serverTimestamp()});
       }
       if(status == OrderStatus.completed) {
         transaction.set(chatRef, {
