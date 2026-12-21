@@ -96,6 +96,12 @@ class StudioDishesController extends Notifier<List<Dish>> {
     'isNew': dish.isNew,
     'mode': dish.mode.name,
     'days': dish.days.toList(),
+    'portionPrices': dish.portionPrices,
+    'extras': dish.extras,
+    'combos': dish.combos,
+    'isRamadanSpecial': dish.isRamadanSpecial,
+    'isBreakfast': dish.isBreakfast,
+    'familyFriendly': dish.familyFriendly,
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
@@ -122,9 +128,18 @@ class StudioDishesController extends Notifier<List<Dish>> {
       isNew: data['isNew'] == true,
       mode: _enumValue(AvailabilityMode.values, data['mode'], AvailabilityMode.daily),
       days: (data['days'] as List? ?? []).whereType<num>().map((v) => v.toInt()).toSet(),
+      portionPrices: _intMap(data['portionPrices']),
+      extras: _mapList(data['extras']),
+      combos: _mapList(data['combos']),
+      isRamadanSpecial: data['isRamadanSpecial'] == true,
+      isBreakfast: data['isBreakfast'] == true,
+      familyFriendly: data['familyFriendly'] == true,
     );
   }
 }
+
+Map<String, int> _intMap(dynamic value) => value is Map ? value.map((k,v)=>MapEntry(k.toString(),v is num?v.round():0)) : <String,int>{};
+List<Map<String,dynamic>> _mapList(dynamic value) => value is Iterable ? value.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList() : <Map<String,dynamic>>[];
 
 Map<String, String> _localizedMap(LocalizedText value) => {
   'en': value.en, 'fr': value.fr, 'ar': value.ar,
