@@ -79,7 +79,7 @@ class _MarketplaceToolsScreenState extends State<MarketplaceToolsScreen> {
       StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('orders').limit(500).snapshots(),builder:(context,s){
         if(!s.hasData)return const LinearProgressIndicator();
         final docs=s.data!.docs;final completed=docs.where((d)=>d.data()['status']=='completed').toList();
-        final gross=completed.fold<int>(0,(sum,d){final data=d.data();final items=(data['items'] as List? ?? const []);final subtotal=items.fold<int>(0,(s,item){if(item is! Map)return s;return s+((item['price'] as num?)?.round()??0)*((item['qty'] as num?)?.round()??1);});return sum+subtotal+((data['deliveryFee'] as num?)?.round()??0);});
+        final gross=completed.fold<int>(0,(sum,d){final data=d.data();final items=(data['items'] as List? ?? const []);final subtotal=items.fold<int>(0,(s,item){if(item is! Map)return s;return s+((item['price'] as num?)?.round()??0)*((item['qty'] as num?)?.round()??1);});return sum+subtotal+((data['deliveryFee'] as num?)?.round()??0)-((data['discountAmount'] as num?)?.round()??0);});
         final commission=completed.fold<int>(0,(sum,d)=>sum+((d.data()['commissionAmount'] as num?)?.round()??0));return Wrap(spacing:18,runSpacing:12,children:[_Metric(label:'Orders',value:docs.length.toString()),_Metric(label:'Completed',value:completed.length.toString()),_Metric(label:'Gross completed value',value:'$gross MAD'),_Metric(label:'Platform commission',value:'$commission MAD'),_Metric(label:'Chef net',value:'${gross-commission} MAD')]);
       }),
     ]))),
