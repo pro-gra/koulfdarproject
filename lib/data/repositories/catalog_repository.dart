@@ -139,7 +139,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
       portions: _int(data['portions'], 1),
       category: _enumValue(DishCategory.values, data['category'], DishCategory.ready),
       tags: _enumSet(DietaryTag.values, data['tags']),
-      availableToday: data['availableToday'] != false,
+      availableToday: data['availableToday'] != false && (data['mode'] != 'weekly' || _intSet(data['days']).contains(DateTime.now().weekday)),
       quantityLeft: _int(data['quantityLeft']),
       prepMinutes: _int(data['prepMinutes'], 45),
       ratingAvg: _double(data['ratingAvg']),
